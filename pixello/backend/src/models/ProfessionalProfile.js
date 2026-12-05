@@ -1,0 +1,219 @@
+import { query, queryOne, execute } from '../config/database.js';
+
+class ProfessionalProfile {
+  static async create(userId, profileData) {
+    const sql = `
+      INSERT INTO professional_profiles
+      (user_id, category_id, headline, bio, city, latitude, longitude, years_experience, starting_price, cover_image_url)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+    const result = await execute(sql, [
+      userId,
+      profileData.category_id || null,
+      profileData.headline || null,
+      profileData.bio || null,
+      profileData.city || null,
+      profileData.latitude || null,
+      profileData.longitude || null,
+      profileData.years_experience || 0,
+      profileData.starting_price || 0,
+      profileData.cover_image_url || null,
+    ]);
+    return result.insertId;
+  }
+
+  static async findByUserId(userId) {
+    const sql = `
+      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      FROM professional_profiles pp
+      JOIN categories c ON pp.category_id = c.id
+      WHERE pp.user_id = ?
+    `;
+    return await queryOne(sql, [userId]);
+  }
+
+  static async findById(id) {
+    const sql = `
+      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      FROM professional_profiles pp
+      JOIN categories c ON pp.category_id = c.id
+      WHERE pp.id = ? AND pp.is_verified = 1
+    `;
+    return await queryOne(sql, [id]);
+  }
+
+  static async findAll({ category_slug, city, min_price, max_price, limit = 12, offset = 0 } = {}) {
+    let sql = `
+      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      FROM professional_profiles pp
+      JOIN categories c ON pp.category_id = c.id
+      WHERE pp.is_verified = 1
+    `;
+    const conditions = [];
+    const values = [];
+
+    if (category_slug) {
+      conditions.push('c.slug = ?');
+      values.push(category_slug);
+    }
+    if (city) {
+      conditions.push('pp.city = ?');
+      values.push(city);
+    }
+    if (min_price !== undefined) {
+      conditions.push('pp.starting_price >= ?');
+      values.push(min_price);
+    }
+    if (max_price !== undefined) {
+      conditions.push('pp.starting_price <= ?');
+      values.push(max_price);
+    }
+
+    if (conditions.length > 0) {
+      sql += ' AND ' + conditions.join(' AND ');
+    }
+
+    sql += ' ORDER BY pp.rating_avg DESC, pp.review_count DESC LIMIT ? OFFSET ?';
+    values.push(limit, offset);
+
+    return await query(sql, values);
+  }
+
+  static async count({ category_slug, city, min_price, max_price } = {}) {
+    let sql = `
+      SELECT COUNT(*) as count
+      FROM professional_profiles pp
+      JOIN categories c ON pp.category_id = c.id
+      WHERE pp.is_verified = 1
+    `;
+    const conditions = [];
+    const values = [];
+
+    if (category_slug) {
+      conditions.push('c.slug = ?');
+      values.push(category_slug);
+    }
+    if (city) {
+      conditions.push('pp.city = ?');
+      values.push(city);
+    }
+    if (min_price !== undefined) {
+      conditions.push('pp.starting_price >= ?');
+      values.push(min_price);
+    }
+    if (max_price !== undefined) {
+      conditions.push('pp.starting_price <= ?');
+      values.push(max_price);
+    }
+
+    if (conditions.length > 0) {
+      sql += ' AND ' + conditions.join(' AND ');
+    }
+
+    const result = await queryOne(sql, values);
+    return result.count;
+  }
+
+  static async update(id, updates) {
+    const fields = [];
+    const values = [];
+
+    if (updates.headline !== undefined) {
+      fields.push('headline = ?');
+      values.push(updates.headline);
+    }
+    if (updates.bio !== undefined) {
+      fields.push('bio = ?');
+      values.push(updates.bio);
+    }
+    if (updates.city !== undefined) {
+      fields.push('city = ?');
+      values.push(updates.city);
+    }
+    if (updates.latitude !== undefined) {
+      fields.push('latitude = ?');
+      values.push(updates.latitude);
+    }
+    if (updates.longitude !== undefined) {
+      fields.push('longitude = ?');
+      values.push(updates.longitude);
+    }
+    if (updates.years_experience !== undefined) {
+      fields.push('years_experience = ?');
+      values.push(updates.years_experience);
+    }
+    if (updates.starting_price !== undefined) {
+      fields.push('starting_price = ?');
+      values.push(updates.starting_price);
+    }
+    if (updates.cover_image_url !== undefined) {
+      fields.push('cover_image_url = ?');
+      values.push(updates.cover_image_url);
+    }
+    if (updates.is_verified !== undefined) {
+      fields.push('is_verified = ?');
+      values.push(updates.is_verified);
+    }
+
+    if (fields.length === 0) return null;
+
+    values.push(id);
+    const sql = `UPDATE professional_profiles SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
+    await execute(sql, values);
+    return await this.findByUserId((await queryOne('SELECT user_id FROM professional_profiles WHERE id = ?', [id])).user_id);
+  }
+
+  static async search({ category_id, city, min_price, max_price, rating_min, limit = 50, offset = 0 } = {}) {
+    let sql = `
+      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      FROM professional_profiles pp
+      JOIN categories c ON pp.category_id = c.id
+      WHERE pp.is_verified = 1
+    `;
+    const conditions = [];
+    const values = [];
+
+    if (category_id) {
+      conditions.push('pp.category_id = ?');
+      values.push(category_id);
+    }
+    if (city) {
+      conditions.push('pp.city = ?');
+      values.push(city);
+    }
+    if (min_price !== undefined) {
+      conditions.push('pp.starting_price >= ?');
+      values.push(min_price);
+    }
+    if (max_price !== undefined) {
+      conditions.push('pp.starting_price <= ?');
+      values.push(max_price);
+    }
+    if (rating_min !== undefined) {
+      conditions.push('pp.rating_avg >= ?');
+      values.push(rating_min);
+    }
+
+    if (conditions.length > 0) {
+      sql += ' AND ' + conditions.join(' AND ');
+    }
+
+    sql += ' ORDER BY pp.rating_avg DESC, pp.review_count DESC LIMIT ? OFFSET ?';
+    values.push(limit, offset);
+
+    return await query(sql, values);
+  }
+
+  static async delete(id) {
+    const sql = 'DELETE FROM professional_profiles WHERE id = ?';
+    const result = await execute(sql, [id]);
+    return result.affectedRows > 0;
+  }
+
+  static async updateRating(id, avgRating, reviewCount) {
+    const sql = 'UPDATE professional_profiles SET rating_avg = ?, review_count = ? WHERE id = ?';
+    await execute(sql, [avgRating, reviewCount, id]);
+  }
+}
+
+export { ProfessionalProfile };
