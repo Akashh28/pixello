@@ -90,8 +90,8 @@ export default function Services() {
                   <div className="h-4 bg-line rounded mb-2" />
                   <div className="h-4 bg-line rounded w-1/2" />
                 </motion.div>
-              ))
-            </div>
+                ))}
+              </div>
           ) : services.length === 0 ? (
             <div className="text-center py-16 glass rounded-2xl border border-line">
               <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-accent/10 text-accent">

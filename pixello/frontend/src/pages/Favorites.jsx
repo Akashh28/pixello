@@ -93,7 +93,7 @@ export default function Favorites() {
                   <div className="h-6 bg-line rounded mb-2" />
                   <div className="h-4 bg-line rounded w-1/2" />
                 </motion.div>
-              ))
+              ))}
             </div>
           ) : professionals.length === 0 ? (
             <div className="text-center py-16 glass rounded-2xl border border-line">
