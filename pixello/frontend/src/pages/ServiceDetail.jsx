@@ -37,22 +37,14 @@ const getServicePriceInfo = (service) => {
   }
   return { price: 0, type: 'hourly', label: 'Per Hour' };
 };
-
 const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-INR', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(amount || 0);
 };
 
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-INR', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
 
 export default function ServiceDetail() {
   const { id } = useParams();

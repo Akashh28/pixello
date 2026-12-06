@@ -58,7 +58,7 @@ export default function Bookings() {
   const fetchBookings = async () => {
     setLoading(true);
     try {
-      const response = await api.get('/bookings');
+      const response = await api.get('/bookings/my');
       setBookings(response.data.data.bookings || []);
     } catch (error) {
       notify('Failed to load bookings', 'error');
