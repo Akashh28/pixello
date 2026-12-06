@@ -31,6 +31,20 @@ const formatCurrency = (amount) => {
   }).format(amount);
 };
 
+// Helper to get display price and pricing type from service
+const getServicePriceInfo = (service) => {
+  if (service.hourly_price !== null && service.hourly_price !== undefined) {
+    return { price: service.hourly_price, type: 'hourly', label: 'Per Hour' };
+  }
+  if (service.day_price !== null && service.day_price !== undefined) {
+    return { price: service.day_price, type: 'daily', label: 'Per Day' };
+  }
+  if (service.project_price !== null && service.project_price !== undefined) {
+    return { price: service.project_price, type: 'project', label: 'Per Project' };
+  }
+  return { price: 0, type: 'hourly', label: 'Per Hour' };
+};
+
 export default function ProfessionalProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -336,17 +350,16 @@ export default function ProfessionalProfile() {
                               <p className="text-muted mt-1 line-clamp-2">{service.description}</p>
                             </div>
                             <div className="flex-shrink-0 text-right">
-                              <p className="text-2xl font-bold text-accent">{formatCurrency(service.base_price)}</p>
-                              <p className="text-sm text-muted">/{service.pricing_type === 'hourly' ? 'hr' : service.pricing_type === 'daily' ? 'day' : 'project'}</p>
+                              <p className="text-2xl font-bold text-accent">{formatCurrency(getServicePriceInfo(service).price)}</p>
+                              <p className="text-sm text-muted">/{getServicePriceInfo(service).label.replace('Per ', '').toLowerCase()}</p>
                             </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-4 text-sm text-muted mb-4">
-                            <span className="flex items-center gap-1">
-                              <Clock size={14} /> {service.duration_hours} hrs
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Calendar size={14} /> {service.booking_type}
-                            </span>
+                            {service.duration_hours && (
+                              <span className="flex items-center gap-1">
+                                <Clock size={14} /> {service.duration_hours} hrs
+                              </span>
+                            )}
                             {service.delivery_days && (
                               <span className="flex items-center gap-1">
                                 <Calendar size={14} /> {service.delivery_days} days delivery

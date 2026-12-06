@@ -66,7 +66,7 @@ export default function Explore() {
 
       const response = await api.get(`/professionals?${params.toString()}`);
       const data = response.data.data;
-
+      console.log('Fetched professionals:', data.professionals);
       if (append) {
         setProfessionals((prev) => [...prev, ...data.professionals]);
       } else {

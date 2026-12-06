@@ -24,14 +24,30 @@ const categoryIcons = {
   illustrators: PenTool2,
 };
 
-const pricingTypeLabels = {
-  hourly: 'Per Hour',
-  daily: 'Per Day',
-  project: 'Per Project',
+// Helper to get display price and pricing type from service
+const getServicePriceInfo = (service) => {
+  if (service.hourly_price !== null && service.hourly_price !== undefined) {
+    return { price: service.hourly_price, type: 'hourly', label: 'Per Hour' };
+  }
+  if (service.day_price !== null && service.day_price !== undefined) {
+    return { price: service.day_price, type: 'daily', label: 'Per Day' };
+  }
+  if (service.project_price !== null && service.project_price !== undefined) {
+    return { price: service.project_price, type: 'project', label: 'Per Project' };
+  }
+  return { price: 0, type: 'hourly', label: 'Per Hour' };
 };
 
 const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
+  return new Intl.NumberFormat('en-INR', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(amount);
+};
+
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat('en-INR', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 0,
@@ -65,9 +81,10 @@ export default function ServiceDetail() {
       const serviceData = response.data.data;
       setService(serviceData);
       setProfessional(serviceData.professional);
+      const priceInfo = getServicePriceInfo(serviceData);
       setBookingData(prev => ({
         ...prev,
-        booking_type: serviceData.pricing_type || 'hourly',
+        booking_type: priceInfo.type,
       }));
     } catch (error) {
       notify('Failed to load service details', 'error');
@@ -208,10 +225,10 @@ export default function ServiceDetail() {
                 <div className="flex flex-col items-end gap-4 lg:self-end">
                   <div className="text-right">
                     <p className="text-3xl lg:text-4xl font-bold text-white">
-                      {formatCurrency(service.base_price)}
+                      {formatCurrency(getServicePriceInfo(service).price)}
                     </p>
                     <p className="text-white/70 text-sm">
-                      {pricingTypeLabels[service.pricing_type] || service.pricing_type}
+                      {getServicePriceInfo(service).label}
                     </p>
                   </div>
                   {user && user.id !== professional?.user_id && user.role === 'customer' && (
@@ -274,21 +291,19 @@ export default function ServiceDetail() {
                     </h4>
                     <dl className="space-y-4">
                       <div className="flex justify-between items-center p-3 bg-card rounded-xl border border-line/50">
-                        <dt className="text-muted">Base Price</dt>
-                        <dd className="text-2xl font-bold text-accent">{formatCurrency(service.base_price)}</dd>
+                        <dt className="text-muted">Price</dt>
+                        <dd className="text-2xl font-bold text-accent">{formatCurrency(getServicePriceInfo(service).price)}</dd>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-card rounded-xl border border-line/50">
                         <dt className="text-muted">Pricing Type</dt>
-                        <dd className="font-medium capitalize">{service.pricing_type}</dd>
+                        <dd className="font-medium capitalize">{getServicePriceInfo(service).label}</dd>
                       </div>
-                      <div className="flex justify-between items-center p-3 bg-card rounded-xl border border-line/50">
-                        <dt className="text-muted">Duration</dt>
-                        <dd className="font-medium">{service.duration_hours} hours</dd>
-                      </div>
-                      <div className="flex justify-between items-center p-3 bg-card rounded-xl border border-line/50">
-                        <dt className="text-muted">Booking Type</dt>
-                        <dd className="font-medium capitalize">{service.booking_type.replace('_', ' ')}</dd>
-                      </div>
+                      {service.duration_hours && (
+                        <div className="flex justify-between items-center p-3 bg-card rounded-xl border border-line/50">
+                          <dt className="text-muted">Duration</dt>
+                          <dd className="font-medium">{service.duration_hours} hours</dd>
+                        </div>
+                      )}
                       {service.delivery_days && (
                         <div className="flex justify-between items-center p-3 bg-card rounded-xl border border-line/50">
                           <dt className="text-muted">Delivery Time</dt>
@@ -430,19 +445,21 @@ export default function ServiceDetail() {
                 <dl className="space-y-3 mb-4">
                   <div className="flex justify-between">
                     <dt className="text-muted">{service.title}</dt>
-                    <dd className="font-medium text-accent">{formatCurrency(service.base_price)}</dd>
+                    <dd className="font-medium text-accent">{formatCurrency(getServicePriceInfo(service).price)}</dd>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <dt className="text-muted">Duration</dt>
-                    <dd>{service.duration_hours} hours</dd>
-                  </div>
+                  {service.duration_hours && (
+                    <div className="flex justify-between text-sm">
+                      <dt className="text-muted">Duration</dt>
+                      <dd>{service.duration_hours} hours</dd>
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm">
                     <dt className="text-muted">Type</dt>
-                    <dd className="capitalize">{service.pricing_type}</dd>
+                    <dd className="capitalize">{getServicePriceInfo(service).label}</dd>
                   </div>
                   <div className="flex justify-between border-t border-line/50 pt-3">
                     <dt className="font-semibold">Total</dt>
-                    <dd className="font-semibold text-lg text-accent">{formatCurrency(service.base_price)}</dd>
+                    <dd className="font-semibold text-lg text-accent">{formatCurrency(getServicePriceInfo(service).price)}</dd>
                   </div>
                 </dl>
 

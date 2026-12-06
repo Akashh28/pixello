@@ -10,6 +10,7 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: dbConfig.connectionLimit,
   queueLimit: 0,
+  allowPublicKeyRetrieval: true,
   dateStrings: true,
   namedPlaceholders: true,
 });

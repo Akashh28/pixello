@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 export const config = {
-  port: process.env.PORT || 5000,
+  port: process.env.PORT || 3001,
   jwtSecret: process.env.JWT_SECRET || 'change-this-in-production',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'change-refresh-secret-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',

@@ -18,7 +18,7 @@ export default function ProfessionalCard({ pro }) {
   return (
     <article className="group">
       <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-card shadow-soft">
-        <SafeImage src={pro.image} alt={`Portfolio work by ${pro.name}`}
+        <SafeImage src={pro.cover_image_url} alt={`Portfolio work by ${pro.name}`}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         <motion.button whileTap={{ scale: 0.8 }} onClick={toggleFav} aria-pressed={fav}
           aria-label={fav ? `Remove ${pro.name} from favourites` : `Save ${pro.name} to favourites`}
@@ -34,14 +34,14 @@ export default function ProfessionalCard({ pro }) {
             {pro.verified && <BadgeCheck size={16} className="shrink-0 text-accent" aria-label="Verified professional" />}
           </h3>
           <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
-            <Star size={14} className="fill-current" />{pro.rating.toFixed(1)}
-            <span className="font-normal text-muted">({pro.reviews})</span>
+            <Star size={14} className="fill-current" />{Number(pro?.rating_avg)?.toFixed(1)}
+            <span className="font-normal text-muted">({pro.review_count})</span>
           </span>
         </div>
         <p className="text-sm text-muted">{pro.category}</p>
         <p className="flex items-center gap-1 text-sm text-muted"><MapPin size={14} />{pro.city}</p>
         <div className="flex items-center justify-between pt-2">
-          <p className="text-sm"><span className="font-semibold">From ₹{pro.price.toLocaleString('en-IN')}</span> <span className="text-muted">/ hour</span></p>
+          <p className="text-sm"><span className="font-semibold">From ₹{pro?.starting_price?.toLocaleString('en-IN')}</span> <span className="text-muted">/ hour</span></p>
           <Link to={`/professionals/${pro.id}`} className="text-sm font-semibold text-accent hover:underline">View profile</Link>
         </div>
       </div>

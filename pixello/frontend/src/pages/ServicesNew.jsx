@@ -15,9 +15,10 @@ export default function ServicesNew() {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    price: '',
-    duration: '',
-    category: '',
+    hourly_price: '',
+    day_price: '',
+    project_price: '',
+    duration_hours: '',
     tags: '',
   });
 
@@ -102,65 +103,71 @@ export default function ServicesNew() {
                 />
               </motion.div>
 
-              {/* Price and Duration */}
+              {/* Pricing - at least one required */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                className="grid grid-cols-1 md:grid-cols-3 gap-4"
               >
                 <div>
-                  <label className="block text-sm font-medium mb-2">Price (₹)</label>
+                  <label className="block text-sm font-medium mb-2">Hourly Price (₹)</label>
                   <input
                     type="number"
-                    name="price"
-                    value={form.price}
+                    name="hourly_price"
+                    value={form.hourly_price}
                     onChange={handleInputChange}
-                    placeholder="0"
+                    placeholder="e.g., 2500"
                     min="0"
                     step="50"
                     className="input"
-                    required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Duration (hours)</label>
+                  <label className="block text-sm font-medium mb-2">Daily Price (₹)</label>
                   <input
                     type="number"
-                    name="duration"
-                    value={form.duration}
+                    name="day_price"
+                    value={form.day_price}
                     onChange={handleInputChange}
-                    placeholder="24"
-                    min="0.5"
-                    step="0.5"
+                    placeholder="e.g., 15000"
+                    min="0"
+                    step="50"
                     className="input"
-                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Project Price (₹)</label>
+                  <input
+                    type="number"
+                    name="project_price"
+                    value={form.project_price}
+                    onChange={handleInputChange}
+                    placeholder="e.g., 50000"
+                    min="0"
+                    step="50"
+                    className="input"
                   />
                 </div>
               </motion.div>
 
-              {/* Category */}
+              {/* Duration */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
+                transition={{ delay: 0.35 }}
               >
-                <label className="block text-sm font-medium mb-2">Category</label>
-                <select
-                  name="category"
-                  value={form.category}
+                <label className="block text-sm font-medium mb-2">Duration (hours) - required for hourly pricing</label>
+                <input
+                  type="number"
+                  name="duration_hours"
+                  value={form.duration_hours}
                   onChange={handleInputChange}
+                  placeholder="e.g., 24"
+                  min="0.5"
+                  step="0.5"
                   className="input"
-                  required
-                >
-                  <option value="">Select a category</option>
-                  <option value="design">Design</option>
-                  <option value="development">Development</option>
-                  <option value="writing">Writing & Translation</option>
-                  <option value="marketing">Marketing</option>
-                  <option value="video">Video & Animation</option>
-                  <option value="audio">Music & Audio</option>
-                </select>
+                />
               </motion.div>
 
               {/* Tags */}

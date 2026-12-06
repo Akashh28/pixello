@@ -1,23 +1,45 @@
-// Export all models
-export { User } from './User.js';
-export { CustomerProfile } from './CustomerProfile.js';
-export { ProfessionalProfile } from './ProfessionalProfile.js';
-export { BusinessProfile } from './BusinessProfile.js';
-export { Category } from './Category.js';
-export { Service } from './Service.js';
-export { Portfolio } from './Portfolio.js';
-export { Availability } from './Availability.js';
-export { Booking } from './Booking.js';
-export { Payment } from './Payment.js';
-export { Review } from './Review.js';
-export { Conversation } from './Conversation.js';
-export { Message } from './Message.js';
-export { Notification } from './Notification.js';
-export { ProfessionalVerification } from './ProfessionalVerification.js';
-export { Favourite } from './Favourite.js';
-export { Report } from './Report.js';
 
-// Create convenient aliases for controller compatibility
+// Import all models
+import { User } from './User.js';
+import { CustomerProfile } from './CustomerProfile.js';
+import { ProfessionalProfile } from './ProfessionalProfile.js';
+import { BusinessProfile } from './BusinessProfile.js';
+import { Category } from './Category.js';
+import { Service } from './Service.js';
+import { Portfolio } from './Portfolio.js';
+import { Availability } from './Availability.js';
+import { Booking } from './Booking.js';
+import { Payment } from './Payment.js';
+import { Review } from './Review.js';
+import { Conversation } from './Conversation.js';
+import { Message } from './Message.js';
+import { Notification } from './Notification.js';
+import { ProfessionalVerification } from './ProfessionalVerification.js';
+import { Favourite } from './Favourite.js';
+import { Report } from './Report.js';
+
+// Export all models
+export {
+  User,
+  CustomerProfile,
+  ProfessionalProfile,
+  BusinessProfile,
+  Category,
+  Service,
+  Portfolio,
+  Availability,
+  Booking,
+  Payment,
+  Review,
+  Conversation,
+  Message,
+  Notification,
+  ProfessionalVerification,
+  Favourite,
+  Report
+};
+
+// Convenient aliases for controller compatibility
 export const Users = User;
 export const CustomerProfiles = CustomerProfile;
 export const ProfessionalProfiles = ProfessionalProfile;
