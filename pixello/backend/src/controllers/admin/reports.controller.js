@@ -143,7 +143,7 @@ async function getTopUsers() {
 async function getTopServices() {
   try {
     return await query(
-      'SELECT id, title, price, created_at FROM services ORDER BY created_at DESC LIMIT 10',
+      'SELECT id, title, hourly_price, day_price, project_price FROM services ORDER BY id DESC LIMIT 10',
       []
     );
   } catch (error) {
