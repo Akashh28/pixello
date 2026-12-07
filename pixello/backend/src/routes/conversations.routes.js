@@ -79,11 +79,12 @@ const messageValidator = [
 
 router.post('/:conversationId/messages', requireConversationMember, messageValidator, validate, async (req, res, next) => {
   try {
-    const message = await Messages.create({
+    const messageId = await Messages.create({
       conversation_id: req.conversation.id,
       sender_id: req.user.id,
       body: req.body.content,
     });
+    const message = await Messages.findById(messageId);
     return res.status(201).json({ success: true, data: { message } });
   } catch (error) {
     return next(error);
