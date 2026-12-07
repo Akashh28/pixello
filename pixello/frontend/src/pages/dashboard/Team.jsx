@@ -138,23 +138,8 @@ export default function Team() {
                       </span>
                       <span className="text-xs text-muted">Joined {new Date(member.created_at).toLocaleDateString()}</span>
                     </div>
-                    <div className="flex gap-2">
-                      <Link
-                        to={`/dashboard/team/${member.id}/edit`}
-                        className="btn-ghost flex-1 justify-center p-2 text-sm"
-                      >
-                        <Edit size={16} className="mr-1" />
-                        Edit
-                      </Link>
-                      {member.id !== user.id && (
-                        <button
-                          onClick={() => handleRemove(member.id)}
-                          className="btn-ghost flex-1 justify-center p-2 text-sm text-red-500"
-                        >
-                          <Trash2 size={16} className="mr-1" />
-                          Remove
-                        </button>
-                      )}
+                    <div className="text-xs text-muted">
+                      {member.is_owner ? 'Business account owner' : 'Team member'}
                     </div>
                   </motion.div>
                 );
