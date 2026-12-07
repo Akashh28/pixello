@@ -60,11 +60,12 @@ router.post('/send', messageValidator, validate, async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'You are not a member of this conversation.' });
     }
 
-    const message = await Messages.create({
+    const messageId = await Messages.create({
       conversation_id: conversationId,
       sender_id: req.user.id,
       body: req.body.body,
     });
+    const message = await Messages.findById(messageId);
     return res.status(201).json({ success: true, data: { message } });
   } catch (error) {
     return next(error);
