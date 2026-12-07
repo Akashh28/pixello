@@ -10,7 +10,12 @@ const processSimulatedPayment = async (req, res, next, bookingId) => {
       return res.status(403).json({ status: 'error', message: 'Only customers can make payments.' });
     }
 
-    const numericBookingId = Number(bookingId);\n    if (!Number.isSafeInteger(numericBookingId) || numericBookingId <= 0) {\n      return res.status(400).json({ status: 'error', message: 'A valid booking ID is required.' });\n    }\n\n    const booking = await Booking.findById(numericBookingId);
+    const numericBookingId = Number(bookingId);
+    if (!Number.isSafeInteger(numericBookingId) || numericBookingId <= 0) {
+      return res.status(400).json({ status: 'error', message: 'A valid booking ID is required.' });
+    }
+
+    const booking = await Booking.findById(numericBookingId);
     if (!booking) {
       return res.status(404).json({ status: 'error', message: 'Booking not found.' });
     }
