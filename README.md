@@ -164,10 +164,11 @@ Never commit `.env` files or real credentials.
 
 ## Checks
 
-Backend tests:
+Backend syntax check and tests:
 
 ```bash
 cd pixello/backend
+npm run check
 npm test
 ```
 
