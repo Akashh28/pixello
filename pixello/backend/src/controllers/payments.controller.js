@@ -66,13 +66,17 @@ const processSimulatedPayment = async (req, res, next, bookingId) => {
     }
 
     if (booking.professional_user_id) {
-      await Notification.create({
-        user_id: booking.professional_user_id,
-        type: 'payment_success',
-        title: 'Payment received',
-        body: 'The customer has completed the demo payment for your booking.',
-        link: `/bookings/${booking.id}`,
-      });
+      try {
+        await Notification.create({
+          user_id: booking.professional_user_id,
+          type: 'payment_success',
+          title: 'Payment received',
+          body: 'The customer has completed the demo payment for your booking.',
+          link: `/bookings/${booking.id}`,
+        });
+      } catch (notificationError) {
+        console.error('Payment notification failed:', notificationError.message);
+      }
     }
 
     return res.status(200).json({
