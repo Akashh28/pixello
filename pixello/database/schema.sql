@@ -5,7 +5,7 @@ USE pixello;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS reports, favourites, professional_verifications, notifications, messages, conversations,
   reviews, payments, bookings, availability, portfolios, services, categories,
-  business_profiles, professional_profiles, customer_profiles, users;
+  business_projects, business_profiles, professional_profiles, customer_profiles, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE users (
@@ -40,6 +40,21 @@ CREATE TABLE business_profiles (
   gst_number    VARCHAR(20),
   city          VARCHAR(80),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE business_projects (
+  id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  business_profile_id INT UNSIGNED NOT NULL,
+  title               VARCHAR(150) NOT NULL,
+  description         TEXT,
+  budget              DECIMAL(10,2),
+  status              ENUM('planning','active','completed','cancelled') NOT NULL DEFAULT 'planning',
+  start_date          DATE,
+  due_date            DATE,
+  created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_business_projects_owner_created (business_profile_id, created_at),
+  FOREIGN KEY (business_profile_id) REFERENCES business_profiles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE categories (
