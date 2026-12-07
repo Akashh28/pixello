@@ -26,7 +26,7 @@ const statCards = {
     { label: 'Rating', icon: Star, color: 'bg-amber-500', countKey: 'rating', isRating: true },
   ],
   business: [
-    { label: 'Team Members', icon: Users, color: 'bg-blue-500', countKey: 'teamMembers' },
+    { label: 'Total Projects', icon: FileText, color: 'bg-blue-500', countKey: 'totalProjects' },
     { label: 'Active Projects', icon: Calendar, color: 'bg-purple-500', countKey: 'activeProjects' },
     { label: 'Project Budget', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalSpend', isCurrency: true },
     { label: 'Completed', icon: CheckCircle, color: 'bg-amber-500', countKey: 'completedProjects' },
@@ -55,7 +55,7 @@ const quickActions = {
   ],
   business: [
     { label: 'Create Project', href: '/dashboard/projects/new', icon: Plus, variant: 'primary' },
-    { label: 'Manage Team', href: '/dashboard/team', icon: Users, variant: 'secondary' },
+    { label: 'Business Profile', href: '/dashboard/profile', icon: Settings, variant: 'secondary' },
     { label: 'View Projects', href: '/dashboard/projects', icon: FileText, variant: 'secondary' },
     { label: 'Billing', href: '/dashboard/billing', icon: DollarSign, variant: 'secondary' },
   ],
@@ -153,13 +153,12 @@ export default function Dashboard() {
           rating: Number(resolvedProfile?.rating_avg || 0),
         });
       } else if (role === 'business') {
-        const [projectData, teamData] = await Promise.all([
+        const [projectData] = await Promise.all([
           safeGet('/projects'),
-          safeGet('/team'),
         ]);
         const projects = projectData?.projects || [];
         setStats({
-          teamMembers: teamData?.members?.length || 1,
+          totalProjects: projects.length,
           activeProjects: projects.filter((project) => project.status === 'active').length,
           totalSpend: projects.reduce((sum, project) => sum + Number(project.budget || 0), 0),
           completedProjects: projects.filter((project) => project.status === 'completed').length,
@@ -269,7 +268,7 @@ export default function Dashboard() {
     }
     if (user?.role === 'business') {
       return {
-        teamMembers: 0,
+        totalProjects: 0,
         activeProjects: 0,
         totalSpend: 0,
         completedProjects: 0
