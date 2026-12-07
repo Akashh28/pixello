@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
       const refreshToken = localStorage.getItem('pixello-refresh');
       if (refreshToken) {
         try {
-          const refreshResponse = await api.post('/auth/refresh', { refreshToken });
+          const refreshResponse = await api.post('/auth/refresh-token', { refreshToken });
           const access = refreshResponse.data.token;
           localStorage.setItem('pixello-token', access);
 
