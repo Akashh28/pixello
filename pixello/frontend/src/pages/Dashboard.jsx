@@ -28,14 +28,14 @@ const statCards = {
   business: [
     { label: 'Team Members', icon: Users, color: 'bg-blue-500', countKey: 'teamMembers' },
     { label: 'Active Projects', icon: Calendar, color: 'bg-purple-500', countKey: 'activeProjects' },
-    { label: 'Total Spend', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalSpend', isCurrency: true },
+    { label: 'Project Budget', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalSpend', isCurrency: true },
     { label: 'Completed', icon: CheckCircle, color: 'bg-amber-500', countKey: 'completedProjects' },
   ],
   admin: [
     { label: 'Total Users', icon: Users, color: 'bg-blue-500', countKey: 'totalUsers' },
     { label: 'Professionals', icon: Camera, color: 'bg-purple-500', countKey: 'totalProfessionals' },
     { label: 'Revenue', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalRevenue', isCurrency: true },
-    { label: 'Reports', icon: FileText, color: 'bg-red-500', countKey: 'openReports' },
+    { label: 'Pending Verifications', icon: Shield, color: 'bg-red-500', countKey: 'openReports' },
   ],
 };
 
@@ -99,16 +99,83 @@ export default function Dashboard() {
 
   const fetchDashboardData = async () => {
     setLoading(true);
+    const safeGet = async (url) => {
+      try {
+        const response = await api.get(url);
+        return response.data?.data ?? null;
+      } catch {
+        return null;
+      }
+    };
+
     try {
-      const profileRes = await api.get('/users/profile').catch(() => ({ data: {} }));
+      const [profileData, notifications] = await Promise.all([
+        safeGet('/users/profile'),
+        safeGet('/notifications?limit=10'),
+      ]);
+      const resolvedProfile = profileData?.profile || profileData;
+      setProfile(resolvedProfile || null);
+      setRecentActivity((Array.isArray(notifications) ? notifications : []).map((item) => ({
+        id: item.id,
+        type: String(item.type || '').includes('payment') ? 'payment' :
+          String(item.type || '').includes('booking') ? 'booking' : 'message',
+        title: item.title || 'Notification',
+        description: item.body || '',
+        created_at: item.created_at,
+      })));
 
-      const profileData = profileRes.data?.data?.profile || profileRes.data?.data;
-      setProfile(profileData);
-
-      // Apply fallback stats based on role
-      setStats(getFallbackStats());
+      if (role === 'customer') {
+        const [bookingData, conversationData, favoriteData] = await Promise.all([
+          safeGet('/bookings/my'),
+          safeGet('/conversations'),
+          safeGet('/favorites?limit=100'),
+        ]);
+        const bookings = bookingData?.bookings || [];
+        const conversations = conversationData?.conversations || [];
+        const favorites = favoriteData?.favorites || [];
+        setStats({
+          activeBookings: bookings.filter((booking) => ['pending', 'accepted', 'confirmed', 'in_progress'].includes(booking.status)).length,
+          completedBookings: bookings.filter((booking) => booking.status === 'completed').length,
+          unreadMessages: conversations.reduce((sum, conversation) => sum + Number(conversation.unread_count || 0), 0),
+          favoritesCount: favorites.length,
+        });
+      } else if (role === 'professional') {
+        const [bookingData, paymentData] = await Promise.all([
+          safeGet('/bookings/my'),
+          safeGet('/payments/my'),
+        ]);
+        const bookings = bookingData?.bookings || [];
+        const payments = paymentData?.payments || [];
+        setStats({
+          totalBookings: bookings.length,
+          pendingBookings: bookings.filter((booking) => booking.status === 'pending').length,
+          totalEarnings: payments.filter((payment) => payment.status === 'success').reduce((sum, payment) => sum + Number(payment.amount || 0), 0),
+          rating: Number(resolvedProfile?.rating_avg || 0),
+        });
+      } else if (role === 'business') {
+        const [projectData, teamData] = await Promise.all([
+          safeGet('/projects'),
+          safeGet('/team'),
+        ]);
+        const projects = projectData?.projects || [];
+        setStats({
+          teamMembers: teamData?.members?.length || 1,
+          activeProjects: projects.filter((project) => project.status === 'active').length,
+          totalSpend: projects.reduce((sum, project) => sum + Number(project.budget || 0), 0),
+          completedProjects: projects.filter((project) => project.status === 'completed').length,
+        });
+      } else if (role === 'admin') {
+        const analyticsData = await safeGet('/admin/analytics');
+        const overview = analyticsData?.overview || {};
+        setStats({
+          totalUsers: Number(overview.users?.total || 0),
+          totalProfessionals: Number(overview.users?.professionals || 0),
+          totalRevenue: Number(overview.total_revenue || 0),
+          openReports: Number(analyticsData?.platform_stats?.pending_verifications || 0),
+        });
+      }
     } catch (error) {
-      notify('Failed to load dashboard data', 'error');
+      notify('Some dashboard information could not be loaded.', 'error');
       setStats(getFallbackStats());
     } finally {
       setLoading(false);
