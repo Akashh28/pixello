@@ -223,6 +223,18 @@ const reviewsValidation = {
       .withMessage('Review ID must be a positive integer'),
   ],
 
+  updateReview: [
+    body('rating')
+      .optional()
+      .isInt({ min: 1, max: 5 })
+      .withMessage('Rating must be between 1 and 5'),
+    body('comment')
+      .optional()
+      .trim()
+      .isLength({ max: 1000 })
+      .withMessage('Comment must be less than 1000 characters'),
+  ],
+
   createReview: [
     body('booking_id')
       .exists()
