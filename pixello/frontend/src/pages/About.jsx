@@ -63,29 +63,18 @@ const stats = [
 
 const team = [
   {
-    name: 'Alex Chen',
+    name: 'K.Akash',
     role: 'Co-founder & CEO',
     bio: 'Former creative director at a global agency. Passionate about empowering creators worldwide.',
     icon: Rocket,
   },
   {
-    name: 'Maya Patel',
+    name: 'Kiran Babu R',
     role: 'Co-founder & CTO',
     bio: 'Ex-Google engineer. Builds scalable platforms that put user experience first.',
     icon: Code,
   },
-  {
-    name: 'Jordan Kim',
-    role: 'Head of Community',
-    bio: 'Creative strategist who believes in the power of collaboration. Connects talent with opportunity.',
-    icon: MessageSquare,
-  },
-  {
-    name: 'Sam Rivera',
-    role: 'Head of Design',
-    bio: 'Award-winning designer. Ensures every pixel on PIXELLO serves a purpose.',
-    icon: Palette,
-  },
+  
 ];
 
 const categories = [
