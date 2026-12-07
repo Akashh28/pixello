@@ -237,7 +237,6 @@ async function seedDatabase() {
     console.log('\n📋 Database seeding complete!');
     console.log(`\n🔐 Default credentials for admin:`);
     console.log(`   Email: admin@pixello.com`);
-    console.log(`   Password: ${adminPassword}`);
 
   } catch (error) {
     console.error('❌ Error seeding database:', error.message);
