@@ -1,4 +1,4 @@
-import { Booking, Payment, ProfessionalProfile, User, Service } from '../models/index.js';
+import { Booking, Payment, ProfessionalProfile, User, Service, Notification } from '../models/index.js';
 import { query } from '../config/database.js';
 
 const createBooking = async (req, res, next) => {
@@ -209,6 +209,16 @@ const updateBookingStatus = async (req, res, next) => {
     }
 
     const updatedBooking = await Booking.updateStatus(req.params.id, status);
+    const recipients = role === 'admin'
+      ? [booking.customer_id, booking.professional_user_id]
+      : [role === 'professional' ? booking.customer_id : booking.professional_user_id];
+    try {
+      await Promise.all(recipients.filter(Boolean).map((recipientId) =>
+        Notification.createBookingNotification(recipientId, booking.id, status)
+      ));
+    } catch (notificationError) {
+      console.error('Booking status notification failed:', notificationError.message);
+    }
     return res.status(200).json({ status: 'success', data: { booking: updatedBooking } });
   } catch (error) { next(error); }
 }

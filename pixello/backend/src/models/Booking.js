@@ -1,4 +1,5 @@
 import { query, queryOne, execute, getConnection } from '../config/database.js';
+import { randomUUID } from 'node:crypto';
 
 class Booking {
   static async create(bookingData) {
@@ -94,9 +95,10 @@ class Booking {
       );
       // Create the pending payment in the same transaction so a failed payment
       // row cannot leave a booking without its corresponding payment record.
+      const transactionRef = `txn_${Date.now()}_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
       await connection.execute(
-        'INSERT INTO payments (booking_id, amount, method, status) VALUES (?, ?, ?, ?)',
-        [result.insertId, bookingData.total_amount, 'card', 'pending']
+        'INSERT INTO payments (booking_id, amount, method, status, transaction_ref) VALUES (?, ?, ?, ?, ?)',
+        [result.insertId, bookingData.total_amount, 'card', 'pending', transactionRef]
       );
 
       await connection.commit();
@@ -139,7 +141,7 @@ class Booking {
   static async findById(id) {
     const sql = `
       SELECT b.*, u.full_name as customer_name, u.email as customer_email, u.phone as customer_phone,
-             p.headline as professional_headline, p.city as professional_city,
+             p.user_id AS professional_user_id, p.headline as professional_headline, p.city as professional_city,
              s.title as service_title, s.hourly_price, s.day_price, s.project_price
       FROM bookings b
       JOIN users u ON b.customer_id = u.id

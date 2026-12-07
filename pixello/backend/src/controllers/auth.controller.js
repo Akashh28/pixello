@@ -66,7 +66,7 @@ const register = async (req, res, next) => {
     } else if (role === 'professional') {
       // Default profile will be created later via complete-profile endpoint
     } else if (role === 'business') {
-      await BusinessProfile.create(userId, {});
+      await BusinessProfile.create(userId, { business_name: full_name });
     }
 
     // Get the newly created user

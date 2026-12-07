@@ -1,4 +1,4 @@
-import { Payment, Booking, User, ProfessionalProfile } from '../models/index.js';
+import { Payment, Booking, User, ProfessionalProfile, Notification } from '../models/index.js';
 import { query } from '../config/database.js';
 
 const allowedMethods = new Set(['card', 'upi', 'netbanking']);
@@ -63,6 +63,20 @@ const processSimulatedPayment = async (req, res, next, bookingId) => {
         status: 'error',
         message: 'Payment could not be completed. Refresh and try again.',
       });
+    }
+
+    if (booking.professional_user_id) {
+      try {
+        await Notification.create({
+          user_id: booking.professional_user_id,
+          type: 'payment_success',
+          title: 'Payment received',
+          body: 'The customer has completed the demo payment for your booking.',
+          link: `/bookings/${booking.id}`,
+        });
+      } catch (notificationError) {
+        console.error('Payment notification failed:', notificationError.message);
+      }
     }
 
     return res.status(200).json({

@@ -25,8 +25,11 @@ async function createAdminUser() {
   try {
     console.log('🔍 Connecting to database...');
 
-    // Generate password hash
-    const password = process.env.ADMIN_PASSWORD || 'admin123';
+    // Never seed a known default administrator password.
+    const password = process.env.ADMIN_PASSWORD;
+    if (!password || password.length < 12) {
+      throw new Error('Set ADMIN_PASSWORD in backend/.env to a unique password of at least 12 characters.');
+    }
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
@@ -44,7 +47,6 @@ async function createAdminUser() {
 
     console.log('✅ Admin user created/updated successfully!');
     console.log(`   Email: admin@pixello.com`);
-    console.log(`   Password: ${password}`);
     console.log(`   User ID: 100`);
 
     // Verify user was created
