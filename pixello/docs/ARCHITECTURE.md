@@ -32,6 +32,7 @@ MySQL 8+
 - Conversations and messages
 - Notifications
 - Favourites
+- Business project management with owner-scoped CRUD
 - Admin users, verification, reports and analytics
 
 ## Booking lifecycle
