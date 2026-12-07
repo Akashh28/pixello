@@ -23,7 +23,10 @@ const config = {
 };
 
 const userPassword = 'password123'; // Default password for regular users
-const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'; // Admin password from env
+const adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminPassword || adminPassword.length < 12) {
+  throw new Error('Set ADMIN_PASSWORD in backend/.env to a unique password of at least 12 characters.');
+}
 const saltRounds = 10;
 
 async function seedDatabase() {
