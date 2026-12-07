@@ -36,7 +36,11 @@ class Conversation {
 
   static async findByUser(userId) {
     const sql = `
-      SELECT c.*, u.full_name as other_user_name, u.avatar_url as other_user_avatar
+      SELECT c.*, u.full_name AS other_user_name, u.avatar_url AS other_user_avatar,
+             u.role AS other_user_role,
+             (SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_message_content,
+             (SELECT m.sender_id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_message_sender_id,
+             (SELECT m.sent_at FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_message_created_at
       FROM conversations c
       JOIN users u ON (c.user_a_id = ? AND c.user_b_id = u.id) OR (c.user_b_id = ? AND c.user_a_id = u.id)
       ORDER BY c.updated_at DESC
