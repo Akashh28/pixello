@@ -11,7 +11,9 @@
   --line: #E8D6C3;
   --glass: rgba(255, 240, 220, 0.82);
   --accent: #790B13;
+  --accent-rgb: 121 11 19;
   --accent-hover: #5C080E;
+  --accent-hover-rgb: 92 8 14;
   --accent-soft: rgba(121, 11, 19, 0.09);
   --shadow-soft: 0 8px 28px rgba(83, 37, 28, 0.07);
   --shadow-lift: 0 18px 44px rgba(83, 37, 28, 0.13);
@@ -26,7 +28,9 @@
   --line: #503033;
   --glass: rgba(42, 26, 27, 0.84);
   --accent: #A92530;
+  --accent-rgb: 169 37 48;
   --accent-hover: #C13A45;
+  --accent-hover-rgb: 193 58 69;
   --accent-soft: rgba(169, 37, 48, 0.18);
   --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.18);
   --shadow-lift: 0 18px 44px rgba(0, 0, 0, 0.28);
@@ -44,9 +48,7 @@ body {
   transition: background-color 280ms ease, color 280ms ease;
 }
 
-h1, h2, h3, h4 {
-  @apply font-heading tracking-tight;
-}
+h1, h2, h3, h4 { @apply font-heading tracking-tight; }
 
 ::selection {
   color: #FFF0DC;
@@ -70,26 +72,22 @@ a, button, [role="button"], input, select, textarea {
 }
 
 @layer components {
-  .container-x {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10;
-  }
+  .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10; }
 
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white
            transition disabled:cursor-not-allowed disabled:opacity-60;
     background: var(--accent);
-    box-shadow: 0 6px 16px rgba(121, 11, 19, 0.16);
+    box-shadow: 0 6px 16px rgba(var(--accent-rgb) / 0.16);
   }
 
   .btn-primary:hover:not(:disabled) {
     background: var(--accent-hover);
-    box-shadow: 0 10px 24px rgba(121, 11, 19, 0.22);
+    box-shadow: 0 10px 24px rgba(var(--accent-rgb) / 0.22);
     transform: translateY(-2px);
   }
 
-  .btn-primary:active:not(:disabled) {
-    transform: translateY(0) scale(0.98);
-  }
+  .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
 
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold;
@@ -133,7 +131,7 @@ a, button, [role="button"], input, select, textarea {
   .interactive-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-lift);
-    border-color: rgba(121, 11, 19, 0.24);
+    border-color: rgba(var(--accent-rgb) / 0.24);
   }
 }
 
