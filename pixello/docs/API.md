@@ -73,6 +73,15 @@ Booking creation checks professional availability and conflicting bookings in a 
 
 Conversation message endpoints verify that the current user belongs to the conversation.
 
+## Business workspace
+- `GET /projects`
+- `POST /projects`
+- `GET /projects/:id`
+- `PATCH /projects/:id`
+- `DELETE /projects/:id`
+
+These routes require an authenticated business account and enforce ownership through its business profile. Team invitation endpoints are not enabled yet.
+
 ## Admin
 Admin-only endpoints are grouped under `/admin`:
 - `/admin/users`
