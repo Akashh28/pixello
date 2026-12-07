@@ -34,18 +34,19 @@ export const getReports = async (req, res, next) => {
       query('SELECT rating, COUNT(*) AS count FROM reviews WHERE is_hidden = 0 GROUP BY rating'),
       query(
         `SELECT s.id, s.title AS name,
-                COUNT(DISTINCT b.id) AS bookings,
-                COALESCE(SUM(DISTINCT CASE WHEN pay.status = 'success' THEN pay.amount END), 0) AS revenue,
-                COALESCE(AVG(DISTINCT r.rating), 0) AS rating
+                (SELECT COUNT(*) FROM bookings b
+                 WHERE b.service_id = s.id AND b.created_at BETWEEN ? AND ?) AS bookings,
+                (SELECT COALESCE(SUM(pay.amount), 0)
+                 FROM bookings b JOIN payments pay ON pay.booking_id = b.id
+                 WHERE b.service_id = s.id AND b.created_at BETWEEN ? AND ? AND pay.status = 'success') AS revenue,
+                (SELECT COALESCE(AVG(r.rating), 0)
+                 FROM reviews r JOIN bookings b ON b.id = r.booking_id
+                 WHERE b.service_id = s.id AND r.is_hidden = 0) AS rating
          FROM services s
-         LEFT JOIN bookings b ON b.service_id = s.id AND b.created_at BETWEEN ? AND ?
-         LEFT JOIN payments pay ON pay.booking_id = b.id
-         LEFT JOIN reviews r ON r.booking_id = b.id AND r.is_hidden = 0
          WHERE s.is_active = 1
-         GROUP BY s.id, s.title
          ORDER BY bookings DESC, revenue DESC
          LIMIT 10`,
-        [start, end]
+        [start, end, start, end]
       ),
     ]);
 
