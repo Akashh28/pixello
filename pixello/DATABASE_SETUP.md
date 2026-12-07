@@ -14,11 +14,7 @@ mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS pixello CHARACTER SET utf8mb4
 mysql -u root -p pixello < pixello/database/schema.sql
 ```
 
-Optional sample records:
-
-```bash
-mysql -u root -p pixello < pixello/database/seed.sql
-```
+For a development database with sample users and services, run `node src/scripts/seed-data.js` from `pixello/backend` after configuring `.env`. That script applies the schema and inserts sample records; use it on a fresh local database, not after manually loading the same sample records.
 
 ## Backend connection
 
