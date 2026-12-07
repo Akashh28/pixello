@@ -16,10 +16,10 @@ import reportsRoutes from './routes/reports.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import teamRoutes from './routes/team.routes.js';
 import projectsRoutes from './routes/projects.routes.js';
-import { catchAsync, sendError } from './utils/errors.js';
 
 // Create Express app
 const app = express();
+app.disable('x-powered-by');
 
 // Setup server middleware
 setupServer(app);
@@ -62,7 +62,15 @@ app.all('*', (req, res, next) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error(err);
+  if (res.headersSent) return next(err);
+
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ status: 'error', message: 'Request body contains invalid JSON.' });
+  }
+
+  if (err.message === 'This origin is not allowed by the CORS policy.') {
+    return res.status(403).json({ status: 'error', message: 'Origin is not allowed.' });
+  }
 
   // JWT errors
   if (err.name === 'JsonWebTokenError') {
@@ -100,10 +108,13 @@ app.use((err, req, res, next) => {
 
   // Default error
   const statusCode = err.statusCode || err.status || 500;
+  if (statusCode >= 500) console.error(err);
   res.status(statusCode).json({
     status: 'error',
-    message: err.message || 'An unexpected error occurred',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    message: statusCode >= 500 && config.nodeEnv === 'production'
+      ? 'An unexpected server error occurred.'
+      : (err.message || 'An unexpected error occurred'),
+    ...(config.nodeEnv === 'development' && { stack: err.stack }),
   });
 });
 
