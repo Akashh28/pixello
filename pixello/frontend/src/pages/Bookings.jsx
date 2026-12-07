@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Clock, MapPin, CreditCard, CheckCircle, XCircle, AlertCircle, Loader2, ChevronDown, ChevronUp, MessageSquare, Star } from 'lucide-react';
 import api from '../services/api';
@@ -44,11 +45,17 @@ const formatCurrency = (amount) => {
 export default function Bookings() {
   const { user } = useAuth();
   const { notify } = useToast();
+  const navigate = useNavigate();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('upcoming');
   const [expandedBooking, setExpandedBooking] = useState(null);
   const [payingBookingId, setPayingBookingId] = useState(null);
+  const [reviewingBooking, setReviewingBooking] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState(new Set());
 
   useEffect(() => {
     if (user) {
@@ -60,7 +67,30 @@ export default function Bookings() {
     setLoading(true);
     try {
       const response = await api.get('/bookings/my');
-      setBookings(response.data.data.bookings || []);
+      const records = response.data.data.bookings || [];
+      const isCustomer = user?.role === 'customer';
+      setBookings(records.map((booking) => ({
+        ...booking,
+        professional: {
+          name: isCustomer ? booking.professional_name : (booking.customer_name || booking.professional_name),
+          city: booking.professional_city,
+          cover_image_url: isCustomer ? booking.professional_cover_image_url : booking.customer_avatar_url,
+          rating_avg: booking.professional_rating_avg,
+          review_count: booking.professional_review_count,
+          user_id: booking.professional_user_id,
+        },
+        service: { title: booking.service_title },
+      })));
+
+      if (isCustomer) {
+        try {
+          const reviewsResponse = await api.get('/reviews/my');
+          const reviews = reviewsResponse.data.data?.reviews || [];
+          setReviewedBookingIds(new Set(reviews.map((review) => Number(review.booking_id))));
+        } catch {
+          setReviewedBookingIds(new Set());
+        }
+      }
     } catch (error) {
       notify('Failed to load bookings', 'error');
     } finally {
@@ -119,8 +149,61 @@ export default function Bookings() {
   };
 
   const handleReview = (booking) => {
-    // Navigate to review page or open modal
-    notify('Review feature coming soon', 'info');
+    setReviewingBooking(booking);
+    setReviewRating(5);
+    setReviewComment('');
+  };
+
+  const submitReview = async (event) => {
+    event.preventDefault();
+    if (!reviewingBooking || reviewSubmitting) return;
+
+    setReviewSubmitting(true);
+    try {
+      await api.post('/reviews', {
+        booking_id: reviewingBooking.id,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      setReviewedBookingIds((current) => new Set([...current, Number(reviewingBooking.id)]));
+      setReviewingBooking(null);
+      notify('Thanks for reviewing this professional.', 'success');
+    } catch (error) {
+      notify(error.response?.data?.message || 'Could not submit your review.', 'error');
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (bookingId, status) => {
+    try {
+      await api.patch(`/bookings/${bookingId}/status`, { status });
+      notify(status === 'completed' ? 'Booking marked completed.' : 'Booking status updated.', 'success');
+      await fetchBookings();
+    } catch (error) {
+      notify(error.response?.data?.message || 'Could not update this booking.', 'error');
+    }
+  };
+
+  const handleMessage = async (booking) => {
+    const isCustomer = user?.role === 'customer';
+    const recipientId = isCustomer ? booking.professional_user_id : booking.customer_id;
+    if (!recipientId) {
+      notify('The other user could not be found for this booking.', 'error');
+      return;
+    }
+
+    try {
+      const response = await api.get(`/conversations/${recipientId}`);
+      const otherParticipant = isCustomer
+        ? { name: booking.professional_name, avatar_url: booking.professional_avatar_url, category: 'Professional' }
+        : { name: booking.customer_name, avatar_url: booking.customer_avatar_url, category: 'Customer' };
+      navigate('/messages', {
+        state: { conversation: { ...response.data.data.conversation, other_participant: otherParticipant } },
+      });
+    } catch (error) {
+      notify(error.response?.data?.message || 'Could not open this conversation.', 'error');
+    }
   };
 
   if (!user) {
@@ -264,10 +347,10 @@ export default function Bookings() {
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <h3 className="font-semibold text-lg truncate pr-4">
-                                  {booking.service?.title || booking.professional?.name || 'Booking'}
+                                  {booking.service?.title || 'Booking'}
                                 </h3>
                                 <p className="text-sm text-muted truncate">
-                                  {booking.professional?.name || 'Professional'}
+                                  {user.role === 'customer' ? (booking.professional?.name || 'Professional') : (booking.customer_name || 'Customer')}
                                 </p>
                               </div>
 
@@ -436,24 +519,54 @@ export default function Bookings() {
                                         )}
                                     </div>
                                   )}
-                                  {['pending', 'accepted', 'confirmed'].includes(booking.status) && (
+                                  {user.role === 'customer' && ['pending', 'accepted', 'confirmed'].includes(booking.status) && (
                                     <button
                                       onClick={() => handleCancel(booking.id)}
-                                      className="btn-ghost w-full justify-start text-red-600 hover:bg-red-50"
+                                      className="btn-ghost w-full justify-start text-red-300 hover:bg-red-500/10"
                                     >
                                       <XCircle size={16} />Cancel booking
                                     </button>
                                   )}
-                                  {booking.status === 'completed' && (
+                                  {user.role === 'customer' && booking.status === 'accepted' && (
                                     <button
-                                      onClick={() => handleReview(booking)}
-                                      className="btn-secondary w-full justify-start"
+                                      onClick={() => handleStatusChange(booking.id, 'confirmed')}
+                                      disabled={booking.payment_status !== 'success'}
+                                      className="btn-primary w-full justify-center disabled:opacity-50"
                                     >
-                                      <Star size={16} />Leave a review
+                                      <CheckCircle size={16} />Confirm booking
                                     </button>
                                   )}
-                                  <button className="btn-ghost w-full justify-start">
-                                    <MessageSquare size={16} />Message professional
+                                  {user.role === 'professional' && booking.status === 'pending' && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <button onClick={() => handleStatusChange(booking.id, 'accepted')} className="btn-primary justify-center">
+                                        <CheckCircle size={16} />Accept
+                                      </button>
+                                      <button onClick={() => handleStatusChange(booking.id, 'rejected')} className="btn-ghost justify-center text-red-300">
+                                        <XCircle size={16} />Reject
+                                      </button>
+                                    </div>
+                                  )}
+                                  {user.role === 'professional' && booking.status === 'confirmed' && (
+                                    <button onClick={() => handleStatusChange(booking.id, 'in_progress')} className="btn-primary w-full justify-center">
+                                      Start work
+                                    </button>
+                                  )}
+                                  {user.role === 'professional' && booking.status === 'in_progress' && (
+                                    <button onClick={() => handleStatusChange(booking.id, 'completed')} className="btn-primary w-full justify-center">
+                                      Mark completed
+                                    </button>
+                                  )}
+                                  {user.role === 'customer' && booking.status === 'completed' && (
+                                    reviewedBookingIds.has(Number(booking.id)) ? (
+                                      <p className="text-sm text-emerald-300">Review submitted</p>
+                                    ) : (
+                                      <button onClick={() => handleReview(booking)} className="btn-secondary w-full justify-start">
+                                        <Star size={16} />Leave a review
+                                      </button>
+                                    )
+                                  )}
+                                  <button onClick={() => handleMessage(booking)} className="btn-ghost w-full justify-start">
+                                    <MessageSquare size={16} />Message {user.role === 'customer' ? 'professional' : 'customer'}
                                   </button>
                                 </div>
                               </div>
@@ -469,6 +582,32 @@ export default function Bookings() {
           </AnimatePresence>
         </motion.div>
       </section>
+      {reviewingBooking && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+          <form onSubmit={submitReview} className="w-full max-w-md rounded-2xl border border-line bg-bg p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="review-modal-title" className="text-xl font-semibold">Review {reviewingBooking.professional?.name || 'professional'}</h2>
+              <button type="button" onClick={() => setReviewingBooking(null)} className="btn-ghost px-3 py-1" aria-label="Close review">×</button>
+            </div>
+            <p className="text-sm text-muted mb-4">How was your experience with this booking?</p>
+            <div className="flex items-center gap-2 mb-5" role="group" aria-label="Rating">
+              {[1, 2, 3, 4, 5].map((rating) => (
+                <button key={rating} type="button" onClick={() => setReviewRating(rating)} aria-label={`${rating} star${rating === 1 ? '' : 's'}`} className={`p-1 transition ${rating <= reviewRating ? 'text-amber-400' : 'text-muted'}`}>
+                  <Star size={28} fill={rating <= reviewRating ? 'currentColor' : 'none'} />
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm font-medium mb-2" htmlFor="review-comment">Comment (optional)</label>
+            <textarea id="review-comment" value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} maxLength={1000} rows={4} className="input w-full resize-y" placeholder="Share what went well..." />
+            <div className="flex justify-end gap-3 mt-5">
+              <button type="button" onClick={() => setReviewingBooking(null)} className="btn-ghost">Cancel</button>
+              <button type="submit" disabled={reviewSubmitting} className="btn-primary">
+                {reviewSubmitting ? 'Submitting...' : 'Submit review'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
