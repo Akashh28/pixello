@@ -11,8 +11,8 @@ export default {
         card: 'var(--card)',
         line: 'var(--line)',
         accent: {
-          DEFAULT: 'var(--accent)',
-          dark: 'var(--accent-hover)',
+          DEFAULT: 'rgb(var(--accent-rgb) / <alpha-value>)',
+          dark: 'rgb(var(--accent-hover-rgb) / <alpha-value>)',
         },
       },
       fontFamily: {
