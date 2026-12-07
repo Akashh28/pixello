@@ -10,15 +10,18 @@ export default {
         muted: 'var(--muted)',
         card: 'var(--card)',
         line: 'var(--line)',
-        accent: { DEFAULT: '#FF385C', dark: '#E0314F' },
+        accent: {
+          DEFAULT: 'var(--accent)',
+          dark: 'var(--accent-hover)',
+        },
       },
       fontFamily: {
         heading: ['Manrope', 'system-ui', 'sans-serif'],
         body: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 2px 16px rgba(0,0,0,0.08)',
-        lift: '0 8px 28px rgba(0,0,0,0.16)',
+        soft: 'var(--shadow-soft)',
+        lift: 'var(--shadow-lift)',
       },
     },
   },
