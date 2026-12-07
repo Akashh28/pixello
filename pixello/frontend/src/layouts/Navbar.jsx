@@ -50,7 +50,7 @@ export default function Navbar() {
         </div>
       </nav>
       {open && (
-        <div className="glass mx-auto mt-2 max-w-6xl rounded-3xl border border-line p-3 shadow-lift animate-in fade-in slide-in-from-top-2 duration-300 lg:hidden">
+        <div className="mobile-menu-enter glass mx-auto mt-2 max-w-6xl rounded-3xl border border-line p-3 shadow-lift lg:hidden">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.to === '/'} onClick={() => setOpen(false)} className={({ isActive }) => `block rounded-xl px-4 py-3 text-sm font-medium transition-all duration-300 hover:bg-accent/20 hover:translate-x-1 ${isActive ? 'bg-accent/15 text-ink' : 'text-ink'}`}>{l.label}</NavLink>
           ))}
