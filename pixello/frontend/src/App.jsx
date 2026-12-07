@@ -18,9 +18,6 @@ import Profile from './pages/Profile';
 import Favorites from './pages/Favorites';
 import Services from './pages/dashboard/Services';
 import ProfileEdit from './pages/dashboard/ProfileEdit';
-import Projects from './pages/dashboard/Projects';
-import Team from './pages/dashboard/Team';
-import Billing from './pages/dashboard/Billing';
 import ComingSoon from './pages/ComingSoon';
 import ServicesNew from './pages/ServicesNew';
 import Availability from './pages/dashboard/Availability';
@@ -171,7 +168,7 @@ function AppRoutes() {
           }
         />
 
-        {/* Dashboard sub-routes - Professional/Business/Admin only */}
+        {/* Dashboard sub-routes - Professional only */}
         <Route
           path="dashboard/services"
           element={
@@ -185,30 +182,6 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <ProfileEdit />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="dashboard/projects"
-          element={
-            <ProtectedRoute allowedRoles={['business']}>
-              <Projects />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="dashboard/team"
-          element={
-            <ProtectedRoute allowedRoles={['business']}>
-              <Team />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="dashboard/billing"
-          element={
-            <ProtectedRoute allowedRoles={['business']}>
-              <Billing />
             </ProtectedRoute>
           }
         />
