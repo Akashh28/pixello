@@ -66,13 +66,7 @@ export default function Team() {
         >
           <div className="flex justify-between items-center mb-8">
             <SectionHeader title="Team Management" />
-            <Link
-              to="/dashboard/team/invite"
-              className="btn-primary px-4 py-2"
-            >
-              <Plus size={20} className="mr-2" />
-              Invite Member
-            </Link>
+            <span className="text-sm text-muted">Team invitations are not enabled yet</span>
           </div>
 
           {loading ? (
@@ -109,13 +103,7 @@ export default function Team() {
               <p className="text-muted mb-4">
                 Invite your team to collaborate on projects
               </p>
-              <Link
-                to="/dashboard/team/invite"
-                className="btn-primary"
-              >
-                <Plus size={20} className="mr-2" />
-                Invite Team Member
-              </Link>
+              <p className="text-sm text-muted">Team invitations will be available in a future update.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
