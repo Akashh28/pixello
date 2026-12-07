@@ -12,7 +12,7 @@ class Payment {
       bookingId,
       paymentData.amount,
       paymentData.method,
-      paymentData.status || 'success',
+      paymentData.status || 'pending',
       transactionRef,
     ]);
     return result.insertId;
@@ -51,7 +51,7 @@ class Payment {
     return await queryOne(sql, [transactionRef]);
   }
 
-  static async updateStatus(id, status, paidAt = null) {
+  static async completeSimulatedByBookingId(bookingId, method = 'card') {\n    const sql = 'UPDATE payments SET status = ?, method = ?, paid_at = CURRENT_TIMESTAMP WHERE booking_id = ? AND status = ?';\n    await execute(sql, ['success', method, bookingId, 'pending']);\n    return await this.findByBookingId(bookingId);\n  }\n\n  static async updateStatus(id, status, paidAt = null) {
     const sql = 'UPDATE payments SET status = ?, paid_at = ? WHERE id = ?';
     await execute(sql, [status, paidAt || new Date().toISOString(), id]);
     return await this.findById(id);
@@ -64,12 +64,12 @@ class Payment {
   }
 
   static async findAll({ limit = 50, offset = 0 } = {}) {
-    const sql = 'SELECT * FROM payments ORDER BY created_at DESC LIMIT ? OFFSET ?';
+    const sql = 'SELECT * FROM payments ORDER BY id DESC LIMIT ? OFFSET ?';
     return await query(sql, [limit, offset]);
   }
 
   static async findByStatus(status, limit = 50, offset = 0) {
-    const sql = 'SELECT * FROM payments WHERE status = ? ORDER BY created_at DESC LIMIT ? OFFSET ?';
+    const sql = 'SELECT * FROM payments WHERE status = ? ORDER BY id DESC LIMIT ? OFFSET ?';
     return await query(sql, [status, limit, offset]);
   }
 
