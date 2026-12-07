@@ -23,8 +23,9 @@ export const getVerifications = async (req, res, next) => {
 
     const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
     const sql = `
-      SELECT v.id, v.professional_id, v.document_url, v.notes, v.status,
-             v.reviewed_by, v.reviewed_at, v.submitted_at,
+      SELECT v.id, v.professional_id, v.document_url, v.notes, v.notes AS message, v.status,
+             v.reviewed_by, v.reviewed_at, v.submitted_at, v.submitted_at AS created_at,
+             v.document_url AS document_url_for_ui,
              u.full_name, u.email, u.phone, u.avatar_url,
              pp.headline, pp.bio, pp.city, pp.rating_avg
       FROM professional_verifications v
@@ -84,8 +85,9 @@ export const updateVerification = async (req, res, next) => {
     }
 
     const updatedVerification = await queryOne(
-      `SELECT v.id, v.professional_id, v.document_url, v.notes, v.status,
-              v.reviewed_by, v.reviewed_at, v.submitted_at,
+      `SELECT v.id, v.professional_id, v.document_url, v.notes, v.notes AS message, v.status,
+              v.reviewed_by, v.reviewed_at, v.submitted_at, v.submitted_at AS created_at,
+              v.document_url AS document_url_for_ui,
               u.full_name, u.email
        FROM professional_verifications v
        JOIN professional_profiles pp ON v.professional_id = pp.id
