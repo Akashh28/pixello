@@ -51,7 +51,13 @@ class Payment {
     return await queryOne(sql, [transactionRef]);
   }
 
-  static async completeSimulatedByBookingId(bookingId, method = 'card') {\n    const sql = 'UPDATE payments SET status = ?, method = ?, paid_at = CURRENT_TIMESTAMP WHERE booking_id = ? AND status = ?';\n    await execute(sql, ['success', method, bookingId, 'pending']);\n    return await this.findByBookingId(bookingId);\n  }\n\n  static async updateStatus(id, status, paidAt = null) {
+  static async completeSimulatedByBookingId(bookingId, method = 'card') {
+    const sql = 'UPDATE payments SET status = ?, method = ?, paid_at = CURRENT_TIMESTAMP WHERE booking_id = ? AND status = ?';
+    await execute(sql, ['success', method, bookingId, 'pending']);
+    return await this.findByBookingId(bookingId);
+  }
+
+  static async updateStatus(id, status, paidAt = null) {
     const sql = 'UPDATE payments SET status = ?, paid_at = ? WHERE id = ?';
     await execute(sql, [status, paidAt || new Date().toISOString(), id]);
     return await this.findById(id);
