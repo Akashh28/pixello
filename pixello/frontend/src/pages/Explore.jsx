@@ -65,15 +65,15 @@ export default function Explore() {
       params.set('limit', 12);
 
       const response = await api.get(`/professionals?${params.toString()}`);
-      const data = response.data.data;
-      console.log('Fetched professionals:', data.professionals);
+      const data = response.data.data || {};
+      const results = data.professionals || [];
       if (append) {
-        setProfessionals((prev) => [...prev, ...data.professionals]);
+        setProfessionals((prev) => [...prev, ...results]);
       } else {
-        setProfessionals(data.professionals);
+        setProfessionals(results);
       }
-      setTotal(data.total);
-      setHasMore(data.professionals.length === 12);
+      setTotal(Number(data.total ?? response.data.results ?? 0));
+      setHasMore(pageNum * 12 < Number(data.total ?? response.data.results ?? 0));
     } catch (error) {
       notify('Failed to load professionals', 'error');
     } finally {
@@ -99,7 +99,6 @@ export default function Explore() {
     setMinRating(0);
     setSortBy('rating');
     setPage(1);
-    fetchProfessionals(1, false);
   };
 
   const hasActiveFilters = activeCategory || selectedCity || minPrice || maxPrice || minRating > 0;
@@ -148,7 +147,6 @@ export default function Explore() {
                 }
               });
               setPage(1);
-              fetchProfessionals(1, false);
             }} initialService={activeCategory} initialLocation={selectedCity} />
           </motion.div>
         </div>
