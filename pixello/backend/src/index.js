@@ -72,44 +72,21 @@ app.use((err, req, res, next) => {
     return res.status(403).json({ status: 'error', message: 'Origin is not allowed.' });
   }
 
-  // JWT errors
-  if (err.name === 'JsonWebTokenError') {
-    return res.status(401).json({
-      status: 'error',
-      message: 'Invalid token. Please log in again.',
-    });
+  if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+    return res.status(401).json({ status: 'error', message: 'Invalid or expired token. Please log in again.' });
   }
 
-  // Cast error
-  if (err.name === 'CastError') {
-    return res.status(400).json({
-      status: 'error',
-      message: `${err.path} must be a valid ${err.kind}.`,
-    });
-  }
-
-  // Validation error from express-validator
-  if (err.array) {
-    return res.status(400).json({
-      status: 'error',
-      message: 'Validation failed',
-      errors: err.array(),
-    });
-  }
-
-  // Mongoose duplicate key error (MySQL equivalent)
   if (err.code === 'ER_DUP_ENTRY') {
-    const field = err.sqlMessage.match(/'(\w+)'/)[1];
-    return res.status(400).json({
+    return res.status(409).json({
       status: 'error',
-      message: `${field} already exists.`,
+      message: 'A record with the same unique value already exists.',
     });
   }
 
-  // Default error
   const statusCode = err.statusCode || err.status || 500;
   if (statusCode >= 500) console.error(err);
-  res.status(statusCode).json({
+
+  return res.status(statusCode).json({
     status: 'error',
     message: statusCode >= 500 && config.nodeEnv === 'production'
       ? 'An unexpected server error occurred.'
