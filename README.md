@@ -92,11 +92,7 @@ mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS pixello CHARACTER SET utf8mb4
 mysql -u root -p pixello < pixello/database/schema.sql
 ```
 
-Optional sample data:
-
-```bash
-mysql -u root -p pixello < pixello/database/seed.sql
-```
+For a development database with sample users, professionals, services and bookings, use the seed script described below instead of the schema-only command. Run it against a fresh local database; it applies the schema and inserts demo records.
 
 ### 2. Configure and start the backend
 
@@ -131,11 +127,13 @@ To create the admin account after the schema exists:
 node src/scripts/seed-admin.js
 ```
 
-To seed the development sample dataset, configure `.env` first and run:
+To create a development database and seed demo records in one step, configure `.env` first and run this script against a fresh local database:
 
 ```bash
 node src/scripts/seed-data.js
 ```
+
+The script applies the schema and inserts sample data. Do not run it repeatedly against a database that already contains the sample records.
 
 ### 3. Configure and start the frontend
 
