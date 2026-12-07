@@ -242,12 +242,25 @@ export default function ProfessionalProfile() {
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 lg:self-end">
-                  <div className="flex items-center gap-2 text-white/80">
-                    <Star size={20} className="fill-current text-accent" />
-                    <span className="text-lg font-bold">{professional.rating_avg?.toFixed(1) || '—'}</span>
-                    <span className="text-sm">({professional.review_count || 0} reviews)</span>
-                  </div>
+
+<div className="flex flex-wrap items-center gap-3 lg:self-end">
+  <div className="flex items-center gap-2 text-white/80">
+    <Star size={20} className="fill-current text-accent" />
+    <span className="text-lg font-bold">
+      {professional.rating_avg != null &&
+      Number.isFinite(Number(professional.rating_avg))
+        ? Number(professional.rating_avg).toFixed(1)
+        : '—'}
+    </span>
+    <span className="text-sm">
+      ({professional.review_count || 0} reviews)
+    </span>
+  </div>
+</div>
+
+                
+                 <div className="flex flex-wrap items-center gap-3 lg:self-end">
+                  
                   {user && user.id !== professional.user_id && (
                     <>
                       <button
