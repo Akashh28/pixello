@@ -47,7 +47,7 @@ export default function Bookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('upcoming');
-  const [expandedBooking, setExpandedBooking] = useState(null);
+  const [expandedBooking, setExpandedBooking] = useState(null);\n  const [payingBookingId, setPayingBookingId] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -91,6 +91,29 @@ export default function Bookings() {
       fetchBookings();
     } catch (error) {
       notify(error.response?.data?.message || 'Failed to cancel booking', 'error');
+    }
+  };
+
+  const handleSimulatedPayment = async (bookingId) => {
+    if (user?.role !== 'customer') return;
+
+    setPayingBookingId(bookingId);
+    try {
+      const response = await api.post(`/payments/${bookingId}/simulate`, {
+        method: 'card',
+      });
+      notify(
+        response.data?.message || 'Demo payment completed successfully',
+        'success'
+      );
+      await fetchBookings();
+    } catch (error) {
+      notify(
+        error.response?.data?.message || 'Unable to complete demo payment',
+        'error'
+      );
+    } finally {
+      setPayingBookingId(null);
     }
   };
 
@@ -369,6 +392,49 @@ export default function Bookings() {
                               <div>
                                 <h4 className="font-medium mb-2">Actions</h4>
                                 <div className="space-y-2">
+                                  {user.role === 'customer' && (
+                                    <div className="rounded-xl border border-line bg-card p-3">
+                                      <div className="flex items-center justify-between gap-2 mb-2">
+                                        <span className="text-sm text-muted">Payment status</span>
+                                        <span className={
+                                          booking.payment_status === 'success'
+                                            ? 'text-xs font-semibold rounded-full px-2.5 py-1 bg-emerald-500/10 text-emerald-600'
+                                            : booking.payment_status === 'refunded'
+                                              ? 'text-xs font-semibold rounded-full px-2.5 py-1 bg-slate-500/10 text-slate-500'
+                                              : booking.payment_status === 'failed'
+                                                ? 'text-xs font-semibold rounded-full px-2.5 py-1 bg-red-500/10 text-red-600'
+                                                : 'text-xs font-semibold rounded-full px-2.5 py-1 bg-amber-500/10 text-amber-600'
+                                        }>
+                                          {booking.payment_status || 'Not created'}
+                                        </span>
+                                      </div>
+                                      {booking.payment_status === 'pending' &&
+                                        !['cancelled', 'rejected'].includes(booking.status) && (
+                                          <button
+                                            onClick={() => handleSimulatedPayment(booking.id)}
+                                            disabled={payingBookingId === booking.id}
+                                            className="btn-primary w-full justify-center"
+                                          >
+                                            {payingBookingId === booking.id ? (
+                                              <><Loader2 size={16} className="animate-spin" /> Processing demo payment...</>
+                                            ) : (
+                                              <><CreditCard size={16} /> Simulate Payment</>
+                                            )}
+                                          </button>
+                                        )}
+                                      {booking.payment_status === 'success' && (
+                                        <p className="text-xs text-emerald-600">
+                                          Demo payment recorded. Ref: {booking.payment_transaction_ref}
+                                        </p>
+                                      )}
+                                      {booking.payment_status === 'pending' &&
+                                        ['cancelled', 'rejected'].includes(booking.status) && (
+                                          <p className="text-xs text-muted">
+                                            Payment is not available for a cancelled or rejected booking.
+                                          </p>
+                                        )}
+                                    </div>
+                                  )}
                                   {['pending', 'accepted', 'confirmed'].includes(booking.status) && (
                                     <button
                                       onClick={() => handleCancel(booking.id)}
