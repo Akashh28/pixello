@@ -36,6 +36,36 @@ class Booking {
         error.statusCode = 404;
         throw error;
       }
+
+      // Respect a professional's custom availability for this date.
+      const [availabilityRows] = await connection.query(
+        'SELECT start_time, end_time, is_available FROM availability WHERE professional_id = ? AND available_date = ? FOR UPDATE',
+        [bookingData.professional_id, bookingData.booking_date]
+      );
+
+      if (bookingData.booking_type === 'hourly') {
+        const startTime = bookingData.start_time;
+        const endTime = bookingData.end_time;
+        const withinDefaultHours = startTime >= '09:00:00' && endTime <= '18:00:00';
+        const slotIsOpen = availabilityRows.length === 0
+          ? withinDefaultHours
+          : availabilityRows.some((slot) =>
+              Number(slot.is_available) === 1 &&
+              slot.start_time <= startTime &&
+              slot.end_time >= endTime
+            );
+
+        if (!slotIsOpen) {
+          const error = new Error('The selected time is outside this professional’s available hours.');
+          error.statusCode = 409;
+          throw error;
+        }
+      } else if (availabilityRows.length > 0 && !availabilityRows.some((slot) => Number(slot.is_available) === 1)) {
+        const error = new Error('This professional is unavailable on the selected date.');
+        error.statusCode = 409;
+        throw error;
+      }
+
       const [existingBookings] = await connection.query(
         "SELECT id, booking_type, start_time, end_time FROM bookings WHERE professional_id = ? AND booking_date = ? AND status IN ('pending','accepted','confirmed','in_progress') FOR UPDATE",
         [bookingData.professional_id, bookingData.booking_date]
