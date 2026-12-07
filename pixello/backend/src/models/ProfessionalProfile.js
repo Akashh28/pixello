@@ -157,11 +157,6 @@ class ProfessionalProfile {
       fields.push('cover_image_url = ?');
       values.push(updates.cover_image_url);
     }
-    if (updates.is_verified !== undefined) {
-      fields.push('is_verified = ?');
-      values.push(updates.is_verified);
-    }
-
     if (fields.length === 0) return null;
 
     values.push(id);
