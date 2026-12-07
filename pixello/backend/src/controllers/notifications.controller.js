@@ -50,7 +50,7 @@ export const getNotificationById = async (req, res, next) => {
       });
     }
 
-    if (notification.user_id !== userId && req.user.role !== 'admin') {
+    if (Number(notification.user_id) !== Number(userId) && req.user.role !== 'admin') {
       return res.status(403).json({
         success: false,
         message: 'Unauthorized',
