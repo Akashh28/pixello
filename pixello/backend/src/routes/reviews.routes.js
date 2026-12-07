@@ -21,7 +21,7 @@ router.get('/:id', reviewsValidation.id, validate, getReviewById);
 
 // Authenticated routes
 router.post('/', protect, reviewsValidation.createReview, validate, createReview);
-router.patch('/:id', protect, reviewsValidation.id, validate, updateReview);
+router.patch('/:id', protect, reviewsValidation.id, reviewsValidation.updateReview, validate, updateReview);
 router.delete('/:id', protect, deleteReview);
 router.patch('/:id/hide', protect, restrictTo('admin'), hideReview);
 
