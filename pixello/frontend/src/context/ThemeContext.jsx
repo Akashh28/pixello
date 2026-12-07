@@ -8,7 +8,9 @@ function getInitialTheme() {
     const saved = localStorage.getItem(KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {}
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+  // Pixello's selected default is the burgundy-and-cream light theme.
+  return 'light';
 }
 
 export function ThemeProvider({ children }) {
