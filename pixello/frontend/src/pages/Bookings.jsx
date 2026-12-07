@@ -47,7 +47,8 @@ export default function Bookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('upcoming');
-  const [expandedBooking, setExpandedBooking] = useState(null);\n  const [payingBookingId, setPayingBookingId] = useState(null);
+  const [expandedBooking, setExpandedBooking] = useState(null);
+  const [payingBookingId, setPayingBookingId] = useState(null);
 
   useEffect(() => {
     if (user) {
