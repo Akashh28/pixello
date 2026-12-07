@@ -48,6 +48,7 @@ const quickActions = {
   ],
   professional: [
     { label: 'Manage Services', href: '/dashboard/services', icon: Plus, variant: 'primary' },
+    { label: 'Manage Availability', href: '/dashboard/availability', icon: Calendar, variant: 'secondary' },
     { label: 'View Bookings', href: '/bookings', icon: Calendar, variant: 'secondary' },
     { label: 'Messages', href: '/messages', icon: MessageSquare, variant: 'secondary' },
     { label: 'Profile Settings', href: '/dashboard/profile', icon: Settings, variant: 'secondary' },

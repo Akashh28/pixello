@@ -63,10 +63,36 @@ export default function ServiceDetail() {
   });
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [availabilitySlots, setAvailabilitySlots] = useState([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
 
   useEffect(() => {
     fetchService();
   }, [id]);
+
+  useEffect(() => {
+    if (!bookingData.booking_date || !professional?.id) {
+      setAvailabilitySlots([]);
+      return undefined;
+    }
+
+    let active = true;
+    setAvailabilityLoading(true);
+    api.get(`/availability/${professional.id}`, {
+      params: { date: bookingData.booking_date },
+    })
+      .then((response) => {
+        if (active) setAvailabilitySlots(response.data.data?.availability || []);
+      })
+      .catch(() => {
+        if (active) setAvailabilitySlots([]);
+      })
+      .finally(() => {
+        if (active) setAvailabilityLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [bookingData.booking_date, professional?.id]);
 
   const fetchService = async () => {
     try {
@@ -541,6 +567,35 @@ export default function ServiceDetail() {
                     className="w-full rounded-xl border border-line bg-card px-4 py-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
                     required
                   />
+                  {bookingData.booking_date && (
+                    <div className="mt-3 rounded-xl border border-line bg-card/60 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-2">Availability for this date</p>
+                      {availabilityLoading ? (
+                        <p className="text-sm text-muted">Checking available hours...</p>
+                      ) : availabilitySlots.length === 0 ? (
+                        <p className="text-sm text-muted">No custom schedule is set. Standard hourly requests are available between 9:00 AM and 6:00 PM.</p>
+                      ) : availabilitySlots.some((slot) => Number(slot.is_available) === 1) ? (
+                        <div className="flex flex-wrap gap-2">
+                          {availabilitySlots.filter((slot) => Number(slot.is_available) === 1).map((slot) => (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              onClick={() => setBookingData((current) => ({
+                                ...current,
+                                start_time: slot.start_time.slice(0, 5),
+                                end_time: slot.end_time.slice(0, 5),
+                              }))}
+                              className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent hover:bg-accent/20 transition"
+                            >
+                              {slot.start_time.slice(0, 5)} – {slot.end_time.slice(0, 5)}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-red-300">This professional has marked this date unavailable.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {bookingData.booking_type === 'hourly' && (

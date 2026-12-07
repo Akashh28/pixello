@@ -23,6 +23,7 @@ import Team from './pages/dashboard/Team';
 import Billing from './pages/dashboard/Billing';
 import ComingSoon from './pages/ComingSoon';
 import ServicesNew from './pages/ServicesNew';
+import Availability from './pages/dashboard/Availability';
 import AdminUsers from './pages/admin/Users';
 import AdminVerifications from './pages/admin/Verifications';
 import AdminReports from './pages/admin/Reports';
@@ -216,6 +217,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['professional']}>
               <ServicesNew />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/availability"
+          element={
+            <ProtectedRoute allowedRoles={['professional']}>
+              <Availability />
             </ProtectedRoute>
           }
         />

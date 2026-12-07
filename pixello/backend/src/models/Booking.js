@@ -36,6 +36,38 @@ class Booking {
         error.statusCode = 404;
         throw error;
       }
+
+      const normalizeTime = (value) => value && value.length === 5 ? value + ':00' : value;
+
+      // Respect a professional's custom availability for this date.
+      const [availabilityRows] = await connection.query(
+        'SELECT start_time, end_time, is_available FROM availability WHERE professional_id = ? AND available_date = ? FOR UPDATE',
+        [bookingData.professional_id, bookingData.booking_date]
+      );
+
+      if (bookingData.booking_type === 'hourly') {
+        const startTime = normalizeTime(bookingData.start_time);
+        const endTime = normalizeTime(bookingData.end_time);
+        const withinDefaultHours = startTime >= '09:00:00' && endTime <= '18:00:00';
+        const slotIsOpen = availabilityRows.length === 0
+          ? withinDefaultHours
+          : availabilityRows.some((slot) =>
+              Number(slot.is_available) === 1 &&
+              slot.start_time <= startTime &&
+              slot.end_time >= endTime
+            );
+
+        if (!slotIsOpen) {
+          const error = new Error('The selected time is outside this professional’s available hours.');
+          error.statusCode = 409;
+          throw error;
+        }
+      } else if (availabilityRows.length > 0 && !availabilityRows.some((slot) => Number(slot.is_available) === 1)) {
+        const error = new Error('This professional is unavailable on the selected date.');
+        error.statusCode = 409;
+        throw error;
+      }
+
       const [existingBookings] = await connection.query(
         "SELECT id, booking_type, start_time, end_time FROM bookings WHERE professional_id = ? AND booking_date = ? AND status IN ('pending','accepted','confirmed','in_progress') FOR UPDATE",
         [bookingData.professional_id, bookingData.booking_date]
@@ -48,7 +80,7 @@ class Booking {
         }
         const [overlapRows] = await connection.query(
           'SELECT 1 AS overlap_found WHERE CAST(? AS TIME) < CAST(? AS TIME) AND CAST(? AS TIME) > CAST(? AS TIME)',
-          [bookingData.start_time, existing.end_time, bookingData.end_time, existing.start_time]
+          [normalizeTime(bookingData.start_time), existing.end_time, normalizeTime(bookingData.end_time), existing.start_time]
         );
         if (overlapRows.length) {
           const error = new Error('The selected time overlaps with an existing booking.');
@@ -60,6 +92,13 @@ class Booking {
         'INSERT INTO bookings (customer_id, professional_id, service_id, booking_type, booking_date, start_time, end_time, location, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [bookingData.customer_id, bookingData.professional_id, bookingData.service_id, bookingData.booking_type, bookingData.booking_date, bookingData.start_time || null, bookingData.end_time || null, bookingData.location || null, bookingData.notes || null, bookingData.total_amount]
       );
+      // Create the pending payment in the same transaction so a failed payment
+      // row cannot leave a booking without its corresponding payment record.
+      await connection.execute(
+        'INSERT INTO payments (booking_id, amount, method, status) VALUES (?, ?, ?, ?)',
+        [result.insertId, bookingData.total_amount, 'card', 'pending']
+      );
+
       await connection.commit();
       return result.insertId;
     } catch (error) {

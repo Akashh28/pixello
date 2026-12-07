@@ -79,14 +79,14 @@ export default function AdminReports() {
       });
 
       const blob = new Blob([response.data], {
-        type: 'application/pdf',
+        type: 'application/json',
       });
 
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
 
       a.href = url;
-      a.download = `pixello-report-${period}.pdf`;
+      a.download = `pixello-report-${period}.json`;
 
       document.body.appendChild(a);
       a.click();
@@ -94,7 +94,7 @@ export default function AdminReports() {
 
       window.URL.revokeObjectURL(url);
 
-      notify('Report exported successfully', 'success');
+      notify('JSON report exported successfully', 'success');
     } catch (error) {
       console.error('Report export error:', error);
       notify('Failed to export report', 'error');
@@ -152,7 +152,7 @@ export default function AdminReports() {
               className="btn-primary px-4 py-2 flex items-center disabled:opacity-50"
             >
               <Download size={20} className="mr-2" />
-              {exporting ? 'Exporting...' : 'Export PDF'}
+              {exporting ? 'Exporting...' : 'Export JSON'}
             </button>
           </div>
 
@@ -318,11 +318,11 @@ export default function AdminReports() {
                     />
 
                     <p className="text-2xl font-bold mb-1">
-                      {formatCurrency(reportData?.growth?.revenue || 0)}
+                      {Number(reportData?.growth?.revenue || 0).toFixed(1)}%
                     </p>
 
                     <p className="text-sm text-muted">
-                      Revenue
+                      Revenue Growth
                     </p>
                   </div>
                 </div>
