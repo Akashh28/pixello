@@ -71,9 +71,10 @@ export default function ServiceDetail() {
   const fetchService = async () => {
     try {
       const response = await api.get(`/services/${id}`);
-      const serviceData = response.data.data;
+      const responseData = response.data.data;
+      const serviceData = responseData.service || responseData;
       setService(serviceData);
-      setProfessional(serviceData.professional);
+      setProfessional(responseData.professional || serviceData.professional || null);
       const priceInfo = getServicePriceInfo(serviceData);
       setBookingData(prev => ({
         ...prev,
