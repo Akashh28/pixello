@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { User, CustomerProfile, ProfessionalProfile, BusinessProfile } from '../models/index.js';
+import { User, CustomerProfile } from '../models/index.js';
 import { config } from '../config/env.js';
 
 // Generate JWT tokens
@@ -39,6 +39,10 @@ const register = async (req, res, next) => {
   try {
     const { email, password, full_name, phone, role } = req.body;
 
+    if (!['customer', 'professional'].includes(role)) {
+      return res.status(400).json({ status: 'error', message: 'Choose either Customer or Professional account.' });
+    }
+
     // Check if email already exists
     const existingUser = await User.findByEmail(email);
     if (existingUser) {
@@ -65,8 +69,6 @@ const register = async (req, res, next) => {
       await CustomerProfile.create(userId, {});
     } else if (role === 'professional') {
       // Default profile will be created later via complete-profile endpoint
-    } else if (role === 'business') {
-      await BusinessProfile.create(userId, {});
     }
 
     // Get the newly created user
@@ -97,6 +99,10 @@ const login = async (req, res, next) => {
         status: 'error',
         message: 'Invalid credentials.',
       });
+    }
+
+    if (user.role === 'business') {
+      return res.status(403).json({ status: 'error', message: 'Business accounts are no longer supported. Please contact support for assistance.' });
     }
 
     // Check if password is correct
