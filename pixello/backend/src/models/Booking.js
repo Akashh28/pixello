@@ -139,7 +139,7 @@ class Booking {
   static async findById(id) {
     const sql = `
       SELECT b.*, u.full_name as customer_name, u.email as customer_email, u.phone as customer_phone,
-             p.headline as professional_headline, p.city as professional_city,
+             p.user_id AS professional_user_id, p.headline as professional_headline, p.city as professional_city,
              s.title as service_title, s.hourly_price, s.day_price, s.project_price
       FROM bookings b
       JOIN users u ON b.customer_id = u.id
