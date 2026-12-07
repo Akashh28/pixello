@@ -85,10 +85,13 @@ const getMyBookings = async (req, res, next) => {
       // Customer's bookings
       const sql = `
         SELECT b.*, p.headline as professional_headline, p.city as professional_city,
-               s.title as service_title
+               s.title as service_title, pay.id AS payment_id,
+               pay.status AS payment_status, pay.method AS payment_method,
+               pay.transaction_ref AS payment_transaction_ref, pay.paid_at AS payment_paid_at
         FROM bookings b
         JOIN professional_profiles p ON b.professional_id = p.id
         JOIN services s ON b.service_id = s.id
+        LEFT JOIN payments pay ON pay.booking_id = b.id
         WHERE b.customer_id = ?
       `;
       const params = [userId];
@@ -111,10 +114,14 @@ const getMyBookings = async (req, res, next) => {
 
       // Professional's bookings
       const sql = `
-        SELECT b.*, u.full_name as customer_name, s.title as service_title
+        SELECT b.*, u.full_name as customer_name, s.title as service_title,
+               pay.id AS payment_id, pay.status AS payment_status,
+               pay.method AS payment_method, pay.transaction_ref AS payment_transaction_ref,
+               pay.paid_at AS payment_paid_at
         FROM bookings b
         JOIN users u ON b.customer_id = u.id
         JOIN services s ON b.service_id = s.id
+        LEFT JOIN payments pay ON pay.booking_id = b.id
         WHERE b.professional_id = ?
       `;
       const params = [profile.id];
@@ -177,10 +184,6 @@ const updateBookingStatus = async (req, res, next) => {
       return res.status(400).json({ status: 'error', message: `You cannot change this booking from ${booking.status} to ${status}.` });
     }
     const updatedBooking = await Booking.updateStatus(req.params.id, status);
-    if (status === 'confirmed') {
-      const payment = await Payment.findByBookingId(req.params.id);
-      if (payment && payment.status === 'pending') await Payment.updateStatus(payment.id, 'success');
-    }
     return res.status(200).json({ status: 'success', data: { booking: updatedBooking } });
   } catch (error) { next(error); }
 }
