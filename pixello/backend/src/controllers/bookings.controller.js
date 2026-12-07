@@ -212,9 +212,13 @@ const updateBookingStatus = async (req, res, next) => {
     const recipients = role === 'admin'
       ? [booking.customer_id, booking.professional_user_id]
       : [role === 'professional' ? booking.customer_id : booking.professional_user_id];
-    await Promise.all(recipients.filter(Boolean).map((recipientId) =>
-      Notification.createBookingNotification(recipientId, booking.id, status)
-    ));
+    try {
+      await Promise.all(recipients.filter(Boolean).map((recipientId) =>
+        Notification.createBookingNotification(recipientId, booking.id, status)
+      ));
+    } catch (notificationError) {
+      console.error('Booking status notification failed:', notificationError.message);
+    }
     return res.status(200).json({ status: 'success', data: { booking: updatedBooking } });
   } catch (error) { next(error); }
 }
