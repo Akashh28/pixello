@@ -4,74 +4,50 @@ import { query } from '../config/database.js';
 const createBooking = async (req, res, next) => {
   try {
     const userId = req.user.id;
-
-    // Check if user is a customer
     const user = await User.findById(userId);
-    if (user.role !== 'customer') {
-      return res.status(403).json({
-        status: 'error',
-        message: 'Only customers can create bookings.',
-      });
+    if (!user || user.role !== 'customer') {
+      return res.status(403).json({ status: 'error', message: 'Only customers can create bookings.' });
     }
-
-    const { professional_id, service_id, booking_type, booking_date, start_time, end_time, location, notes } = req.body;
-
-    // Get the service to get prices
-    const service = await Service.findById(service_id);
-
-    if (!service) {
-      return res.status(404).json({
-        status: 'error',
-        message: 'Service not found.',
-      });
+    const { service_id, booking_type, booking_date, start_time, end_time, location, notes } = req.body;
+    const service = await Service.findById(Number(service_id));
+    if (!service) return res.status(404).json({ status: 'error', message: 'Service not found.' });
+    if (req.body.professional_id && Number(req.body.professional_id) !== Number(service.professional_id)) {
+      return res.status(400).json({ status: 'error', message: 'The selected service does not belong to that professional.' });
     }
-
-    // Calculate total amount based on booking type
-    let totalAmount = 0;
-    if (booking_type === 'hourly' && service.hourly_price && start_time && end_time) {
-      // Calculate hours (simplified)
-      const [startH, startM] = start_time.split(':').map(Number);
-      const [endH, endM] = end_time.split(':').map(Number);
-      const hours = (endH * 60 + endM) - (startH * 60 + startM);
-      totalAmount = service.hourly_price * (hours / 60) || service.hourly_price;
-    } else if (booking_type === 'full_day' && service.day_price) {
-      totalAmount = service.day_price;
-    } else if (booking_type === 'project' && service.project_price) {
-      totalAmount = service.project_price;
+    let totalAmount;
+    if (booking_type === 'hourly') {
+      if (service.hourly_price == null || !start_time || !end_time) {
+        return res.status(400).json({ status: 'error', message: 'This service does not offer hourly booking or the time range is incomplete.' });
+      }
+      const minutes = (value) => { const parts = value.split(':').map(Number); return parts[0] * 60 + parts[1]; };
+      const duration = minutes(end_time) - minutes(start_time);
+      if (!Number.isFinite(duration) || duration <= 0) {
+        return res.status(400).json({ status: 'error', message: 'End time must be later than start time.' });
+      }
+      totalAmount = Number(service.hourly_price) * duration / 60;
+    } else if (booking_type === 'full_day') {
+      if (service.day_price == null) return res.status(400).json({ status: 'error', message: 'This service does not offer daily booking.' });
+      totalAmount = Number(service.day_price);
+    } else if (booking_type === 'project') {
+      if (service.project_price == null) return res.status(400).json({ status: 'error', message: 'This service does not offer project booking.' });
+      totalAmount = Number(service.project_price);
     } else {
-      totalAmount = service.hourly_price || 0;
+      return res.status(400).json({ status: 'error', message: 'Invalid booking type.' });
     }
-
-    // Create booking
-    const bookingId = await Booking.create({
-      customer_id: userId,
-      professional_id,
-      service_id,
-      booking_type,
-      booking_date,
-      start_time,
-      end_time,
-      location,
-      notes,
-      total_amount: totalAmount,
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+      return res.status(400).json({ status: 'error', message: 'The service has an invalid price. Please contact the professional.' });
+    }
+    const amount = Number(totalAmount.toFixed(2));
+    const bookingId = await Booking.createWithConflictCheck({
+      customer_id: userId, professional_id: service.professional_id, service_id: service.id,
+      booking_type, booking_date, start_time: booking_type === 'hourly' ? start_time : null,
+      end_time: booking_type === 'hourly' ? end_time : null, location, notes, total_amount: amount,
     });
-
-    // Create simulated payment
-    await Payment.createSimulated(bookingId, totalAmount, 'card');
-
-    // Get the booking with details
+    await Payment.create(bookingId, { amount, method: 'card', status: 'pending' });
     const booking = await Booking.findById(bookingId);
-
-    res.status(201).json({
-      status: 'success',
-      data: {
-        booking,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+    return res.status(201).json({ status: 'success', data: { booking } });
+  } catch (error) { next(error); }
+}
 
 const getBookings = async (req, res, next) => {
   try {
@@ -167,95 +143,47 @@ const getMyBookings = async (req, res, next) => {
 const getBookingById = async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
-
-    if (!booking) {
-      return res.status(404).json({
-        status: 'error',
-        message: 'Booking not found.',
-      });
+    if (!booking) return res.status(404).json({ status: 'error', message: 'Booking not found.' });
+    const user = await User.findById(req.user.id);
+    const profile = user && user.role === 'professional' ? await ProfessionalProfile.findByUserId(req.user.id) : null;
+    const isCustomer = Number(booking.customer_id) === Number(req.user.id);
+    const isProfessional = profile && Number(profile.id) === Number(booking.professional_id);
+    if (user?.role !== 'admin' && !isCustomer && !isProfessional) {
+      return res.status(403).json({ status: 'error', message: 'You are not authorized to view this booking.' });
     }
-
-    // Get payment details
     const payment = await Payment.findByBookingId(req.params.id);
-
-    res.status(200).json({
-      status: 'success',
-      data: {
-        booking,
-        payment,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+    return res.status(200).json({ status: 'success', data: { booking, payment } });
+  } catch (error) { next(error); }
+}
 
 const updateBookingStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
     const userId = req.user.id;
-
     const booking = await Booking.findById(req.params.id);
-
-    if (!booking) {
-      return res.status(404).json({
-        status: 'error',
-        message: 'Booking not found.',
-      });
-    }
-
-    // Check if user is the professional or customer
-    const professional = await ProfessionalProfile.findByUserId(userId);
-    const isProfessional = professional && professional.id === booking.professional_id;
-    const isCustomer = booking.customer_id === userId;
-
-    // Customers can cancel or update status
-    // Professionals can accept, confirm, reject, mark as in_progress, complete
-    if (!isProfessional && !isCustomer) {
-      return res.status(403).json({
-        status: 'error',
-        message: 'You are not authorized to update this booking.',
-      });
-    }
-
-    // Validate status transitions
-    const validTransitions = {
-      pending: ['accepted', 'rejected', 'cancelled'],
-      accepted: ['confirmed', 'cancelled'],
-      confirmed: ['in_progress', 'cancelled'],
-      in_progress: ['completed', 'cancelled'],
-      completed: [],
-      rejected: [],
-      cancelled: [],
+    if (!booking) return res.status(404).json({ status: 'error', message: 'Booking not found.' });
+    const user = await User.findById(userId);
+    const profile = user && user.role === 'professional' ? await ProfessionalProfile.findByUserId(userId) : null;
+    const isProfessional = profile && Number(profile.id) === Number(booking.professional_id);
+    const isCustomer = Number(booking.customer_id) === Number(userId);
+    const transitions = {
+      customer: { pending: ['cancelled'], accepted: ['confirmed', 'cancelled'], confirmed: ['cancelled'] },
+      professional: { pending: ['accepted', 'rejected'], confirmed: ['in_progress'], in_progress: ['completed'] },
+      admin: { pending: ['accepted', 'rejected', 'cancelled'], accepted: ['confirmed', 'cancelled'], confirmed: ['in_progress', 'cancelled'], in_progress: ['completed', 'cancelled'] },
     };
-
-    if (booking.status !== 'cancelled' && !validTransitions[booking.status]?.includes(status)) {
-      return res.status(400).json({
-        status: 'error',
-        message: `Cannot transition from ${booking.status} to ${status}.`,
-      });
+    const role = user?.role === 'admin' ? 'admin' : isProfessional ? 'professional' : isCustomer ? 'customer' : null;
+    if (!role) return res.status(403).json({ status: 'error', message: 'You are not authorized to update this booking.' });
+    if (!(transitions[role]?.[booking.status] || []).includes(status)) {
+      return res.status(400).json({ status: 'error', message: `You cannot change this booking from ${booking.status} to ${status}.` });
     }
-
     const updatedBooking = await Booking.updateStatus(req.params.id, status);
-
-    // Update payment status if booking is confirmed
     if (status === 'confirmed') {
       const payment = await Payment.findByBookingId(req.params.id);
-      if (payment && payment.status === 'pending') {
-        await Payment.updateStatus(payment.id, 'success');
-      }
+      if (payment && payment.status === 'pending') await Payment.updateStatus(payment.id, 'success');
     }
-
-    res.status(200).json({
-      status: 'success',
-      data: {
-        booking: updatedBooking,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+    return res.status(200).json({ status: 'success', data: { booking: updatedBooking } });
+  } catch (error) { next(error); }
+}
 
 const cancelBooking = async (req, res, next) => {
   try {
