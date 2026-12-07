@@ -42,6 +42,13 @@ node src/scripts/seed-admin.js
 
 The seed script intentionally has no default admin password.
 
+## Existing database migrations
+For an existing Pixello database that already has the base schema, apply migrations in order. Current migration:
+
+```bash
+mysql -u root -p pixello < pixello/database/migrations/001_business_projects.sql
+```
+
 ## Notes
 - Run schema changes against a backup before updating an existing database.
 - `seed.sql` is development sample data, not production data.
