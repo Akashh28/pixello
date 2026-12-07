@@ -78,4 +78,4 @@ Dark-only palette:
 
 ## Quality gates
 
-GitHub Actions runs backend unit tests and a frontend production build. Manual testing against a clean MySQL database is still required for transactional booking, payment and role-based workflows.
+GitHub Actions checks backend syntax, runs unit and MySQL integration tests, and builds the frontend. Manual browser testing is still required. Manual testing against a clean MySQL database is still required for transactional booking, payment and role-based workflows.
