@@ -77,6 +77,9 @@ export const createProject = async (req, res, next) => {
     const id = await BusinessProject.create(business.id, {
       ...req.body,
       title: String(req.body.title).trim(),
+      budget: req.body.budget === '' || req.body.budget === undefined ? null : Number(req.body.budget),
+      start_date: req.body.start_date || null,
+      due_date: req.body.due_date || null,
     });
     const project = await BusinessProject.findById(id);
     return res.status(201).json({ success: true, data: { project } });
