@@ -54,7 +54,7 @@ class ProfessionalProfile {
       FROM professional_profiles pp
       JOIN users u ON pp.user_id = u.id
       LEFT JOIN categories c ON pp.category_id = c.id
-      WHERE 1=1
+      WHERE u.is_active = 1
     `;
     const conditions = [];
     const values = [];
