@@ -39,7 +39,7 @@ Backend modules (each = routes + controller + service + model): `auth`, `users`,
   with a human-readable "why this matches" string. Built in a later phase.
 - **Payments:** simulated; a `transaction_ref` is generated, no real gateway.
 
-## 4. Database overview (17 tables, see `database/schema.sql`)
+## 4. Database overview (16 tables, see `database/schema.sql`)
 users 1—1 customer_profiles / professional_profiles;
 categories 1—N professional_profiles; professional_profiles 1—N services, portfolios, availability, professional_verifications;
 bookings N—1 users(customer), professional_profiles, services; bookings 1—1 payments, 1—1 reviews;
