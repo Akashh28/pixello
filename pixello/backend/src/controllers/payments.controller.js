@@ -10,7 +10,7 @@ const processSimulatedPayment = async (req, res, next, bookingId) => {
       return res.status(403).json({ status: 'error', message: 'Only customers can make payments.' });
     }
 
-    const booking = await Booking.findById(Number(bookingId));
+    const numericBookingId = Number(bookingId);\n    if (!Number.isSafeInteger(numericBookingId) || numericBookingId <= 0) {\n      return res.status(400).json({ status: 'error', message: 'A valid booking ID is required.' });\n    }\n\n    const booking = await Booking.findById(numericBookingId);
     if (!booking) {
       return res.status(404).json({ status: 'error', message: 'Booking not found.' });
     }
@@ -23,7 +23,7 @@ const processSimulatedPayment = async (req, res, next, bookingId) => {
       return res.status(400).json({ status: 'error', message: 'This booking is no longer eligible for payment.' });
     }
 
-    const method = req.body.method || 'card';
+    const method = req.body?.method || 'card';
     if (!allowedMethods.has(method)) {
       return res.status(400).json({ status: 'error', message: 'Choose a valid payment method.' });
     }
@@ -76,7 +76,7 @@ const simulatePayment = (req, res, next) =>
 // Backward-compatible endpoint. The server uses the booking's stored amount;
 // the client cannot supply or override the amount.
 const createPayment = (req, res, next) =>
-  processSimulatedPayment(req, res, next, req.body.booking_id);
+  processSimulatedPayment(req, res, next, req.body?.booking_id);
 
 const getPayments = async (req, res, next) => {
   try {
