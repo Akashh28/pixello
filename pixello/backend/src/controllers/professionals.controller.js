@@ -51,33 +51,53 @@ export const getProfessionals = async (req, res, next) => {
   try {
     const {
       category_id,
+      category_slug,
       city,
       min_price,
       max_price,
       rating_min,
-      page = 1,
-      limit = 20,
+      min_rating,
+      sort = 'rating',
     } = req.query;
 
+    const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 12, 1), 50);
     const offset = (page - 1) * limit;
+    const minimumRating = rating_min ?? min_rating;
+    const filters = {
+      category_id: category_id ? Number.parseInt(category_id, 10) : undefined,
+      category_slug: category_slug ? String(category_slug).trim().slice(0, 80) : undefined,
+      city: city ? String(city).trim().slice(0, 80) : undefined,
+      min_price: min_price !== undefined ? Number(min_price) : undefined,
+      max_price: max_price !== undefined ? Number(max_price) : undefined,
+      rating_min: minimumRating !== undefined ? Number(minimumRating) : undefined,
+    };
 
-    const professionals = await ProfessionalProfile.search({
-      category_id: category_id ? parseInt(category_id, 10) : undefined,
-      city: city || undefined,
-      min_price: min_price ? parseFloat(min_price) : undefined,
-      max_price: max_price ? parseFloat(max_price) : undefined,
-      rating_min: rating_min ? parseFloat(rating_min) : undefined,
-      limit: parseInt(limit, 10),
-      offset: parseInt(offset, 10),
-    });
+    if (filters.min_price !== undefined && (!Number.isFinite(filters.min_price) || filters.min_price < 0)) {
+      return res.status(400).json({ success: false, message: 'Minimum price must be a valid non-negative number.' });
+    }
+    if (filters.max_price !== undefined && (!Number.isFinite(filters.max_price) || filters.max_price < 0)) {
+      return res.status(400).json({ success: false, message: 'Maximum price must be a valid non-negative number.' });
+    }
+    if (filters.min_price !== undefined && filters.max_price !== undefined && filters.min_price > filters.max_price) {
+      return res.status(400).json({ success: false, message: 'Minimum price cannot exceed maximum price.' });
+    }
+    if (filters.rating_min !== undefined && (!Number.isFinite(filters.rating_min) || filters.rating_min < 0 || filters.rating_min > 5)) {
+      return res.status(400).json({ success: false, message: 'Minimum rating must be between 0 and 5.' });
+    }
 
-    res.json({
+    const [professionals, total] = await Promise.all([
+      ProfessionalProfile.search({ ...filters, sort, limit, offset }),
+      ProfessionalProfile.count(filters),
+    ]);
+
+    return res.json({
       success: true,
-      results: professionals.length,
-      data: { professionals },
+      results: total,
+      data: { professionals, total, page, limit, total_pages: Math.ceil(total / limit) },
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
