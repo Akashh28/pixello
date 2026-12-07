@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { bookingsValidation } from '../utils/validation.js';
 import { validate } from '../middleware/validate.js';
-import { protect } from '../middleware/auth.js';
+import { protect, restrictTo } from '../middleware/auth.js';
 import {
   createPayment,
+  simulatePayment,
   getPayments,
   getPaymentById,
   getPaymentByTransactionRef,
@@ -13,12 +14,14 @@ import {
 
 const router = Router();
 
-// Protected routes
 router.post('/', protect, createPayment);
+router.post('/:bookingId/simulate', protect, simulatePayment);
+
 router.get('/my', protect, getMyPayments);
-router.get('/', protect, getPayments);
-router.get('/:id', bookingsValidation.id, validate, getPaymentById);
-router.get('/transaction/:transactionRef', getPaymentByTransactionRef);
-router.post('/:id/refund', protect, refundPayment);
+router.get('/transaction/:transactionRef', protect, getPaymentByTransactionRef);
+router.get('/:id', protect, bookingsValidation.id, validate, getPaymentById);
+
+router.get('/', protect, restrictTo('admin'), getPayments);
+router.post('/:id/refund', protect, restrictTo('admin'), refundPayment);
 
 export default router;
