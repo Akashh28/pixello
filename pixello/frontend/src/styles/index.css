@@ -59,6 +59,13 @@ a, button, [role="button"], input, select, textarea {
     transform 280ms cubic-bezier(0.2, 0.65, 0.3, 1);
 }
 
+@keyframes pixello-menu-enter {
+  from { opacity: 0; transform: translateY(-10px) scale(0.985); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+.mobile-menu-enter { animation: pixello-menu-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
 @layer components {
   .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10; }
 
@@ -138,11 +145,11 @@ a, button, [role="button"], input, select, textarea {
   }
 }
 
-/* Shared motion polish for common cards and controls across all screens */
+/* Shared motion polish for card-like surfaces across every route */
 main [class*="rounded-2xl"][class*="border"],
 main [class*="rounded-3xl"][class*="border"] {
   transition:
-    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 300ms ease,
     box-shadow 300ms ease,
     background-color 300ms ease;
@@ -150,7 +157,9 @@ main [class*="rounded-3xl"][class*="border"] {
 
 main [class*="rounded-2xl"][class*="border"]:hover,
 main [class*="rounded-3xl"][class*="border"]:hover {
+  transform: translateY(-3px);
   border-color: rgba(255, 240, 220, 0.18);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
 }
 
 main a img,
