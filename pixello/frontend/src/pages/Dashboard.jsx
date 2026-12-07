@@ -35,7 +35,7 @@ const statCards = {
     { label: 'Total Users', icon: Users, color: 'bg-blue-500', countKey: 'totalUsers' },
     { label: 'Professionals', icon: Camera, color: 'bg-purple-500', countKey: 'totalProfessionals' },
     { label: 'Revenue', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalRevenue', isCurrency: true },
-    { label: 'Pending Verifications', icon: Shield, color: 'bg-red-500', countKey: 'openReports' },
+    { label: 'Pending Verifications', icon: Shield, color: 'bg-red-500', countKey: 'pendingVerifications' },
   ],
 };
 
@@ -171,7 +171,7 @@ export default function Dashboard() {
           totalUsers: Number(overview.users?.total || 0),
           totalProfessionals: Number(overview.users?.professionals || 0),
           totalRevenue: Number(overview.total_revenue || 0),
-          openReports: Number(analyticsData?.platform_stats?.pending_verifications || 0),
+          pendingVerifications: Number(analyticsData?.platform_stats?.pending_verifications || 0),
         });
       }
     } catch (error) {
@@ -248,7 +248,7 @@ export default function Dashboard() {
         totalUsers: 0,
         totalProfessionals: 0,
         totalRevenue: 0,
-        openReports: 0
+        pendingVerifications: 0
       };
     }
     if (user?.role === 'customer') {
