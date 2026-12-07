@@ -2,41 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light;
-  --bg: #FFF0DC;
-  --ink: #32191A;
-  --muted: #806B67;
-  --card: #FFFFFF;
-  --line: #E8D6C3;
-  --glass: rgba(255, 240, 220, 0.82);
-  --accent: #790B13;
-  --accent-rgb: 121 11 19;
-  --accent-hover: #5C080E;
-  --accent-hover-rgb: 92 8 14;
-  --accent-soft: rgba(121, 11, 19, 0.09);
-  --shadow-soft: 0 8px 28px rgba(83, 37, 28, 0.07);
-  --shadow-lift: 0 18px 44px rgba(83, 37, 28, 0.13);
-}
-
+/* Pixello: permanent dark burgundy + warm cream design system */
+:root,
 .dark {
   color-scheme: dark;
-  --bg: #1D1112;
+  --bg: #10090A;
   --ink: #FFF0DC;
-  --muted: #C4A9A3;
-  --card: #2A1A1B;
-  --line: #503033;
-  --glass: rgba(42, 26, 27, 0.84);
-  --accent: #A92530;
-  --accent-rgb: 169 37 48;
-  --accent-hover: #C13A45;
-  --accent-hover-rgb: 193 58 69;
-  --accent-soft: rgba(169, 37, 48, 0.18);
-  --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.18);
-  --shadow-lift: 0 18px 44px rgba(0, 0, 0, 0.28);
+  --muted: #BDA6A0;
+  --card: #211315;
+  --line: #48272B;
+  --glass: rgba(25, 12, 14, 0.82);
+  --accent: #790B13;
+  --accent-rgb: 121 11 19;
+  --accent-hover: #981923;
+  --accent-hover-rgb: 152 25 35;
+  --accent-soft: rgba(121, 11, 19, 0.2);
+  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.24);
+  --shadow-lift: 0 22px 55px rgba(0, 0, 0, 0.42);
+  --glow: 0 0 28px rgba(121, 11, 19, 0.22);
 }
 
 html {
+  color-scheme: dark;
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
   background: var(--bg);
@@ -45,30 +32,31 @@ html {
 body {
   @apply bg-bg text-ink font-body antialiased;
   min-height: 100vh;
-  transition: background-color 280ms ease, color 280ms ease;
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgba(121, 11, 19, 0.16), transparent 34rem),
+    radial-gradient(ellipse at 88% 22%, rgba(121, 11, 19, 0.09), transparent 30rem);
+  background-attachment: fixed;
+  transition: background-color 350ms ease, color 350ms ease;
 }
 
 h1, h2, h3, h4 { @apply font-heading tracking-tight; }
 
-::selection {
-  color: #FFF0DC;
-  background: #790B13;
-}
+::selection { color: #10090A; background: #FFF0DC; }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #FFF0DC;
   outline-offset: 3px;
   border-radius: 6px;
 }
 
 a, button, [role="button"], input, select, textarea {
   transition:
-    color 220ms ease,
-    background-color 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    opacity 220ms ease,
-    transform 220ms ease;
+    color 240ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    background-color 240ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    border-color 240ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    box-shadow 280ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    opacity 240ms ease,
+    transform 280ms cubic-bezier(0.2, 0.65, 0.3, 1);
 }
 
 @layer components {
@@ -76,35 +64,40 @@ a, button, [role="button"], input, select, textarea {
 
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white
-           transition disabled:cursor-not-allowed disabled:opacity-60;
+           transition disabled:cursor-not-allowed disabled:opacity-50;
     background: var(--accent);
-    box-shadow: 0 6px 16px rgba(var(--accent-rgb) / 0.16);
+    border: 1px solid rgba(255, 240, 220, 0.12);
+    box-shadow: 0 7px 22px rgba(var(--accent-rgb) / 0.28);
   }
 
   .btn-primary:hover:not(:disabled) {
     background: var(--accent-hover);
-    box-shadow: 0 10px 24px rgba(var(--accent-rgb) / 0.22);
-    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(var(--accent-rgb) / 0.42);
+    transform: translateY(-3px);
   }
 
-  .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+  .btn-primary:active:not(:disabled) { transform: translateY(-1px) scale(0.98); }
 
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold;
     border-color: var(--line);
     color: var(--ink);
+    background: rgba(255, 240, 220, 0.025);
   }
 
   .btn-ghost:hover {
     background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: rgba(255, 240, 220, 0.24);
+    color: #FFF0DC;
+    box-shadow: var(--glow);
+    transform: translateY(-2px);
   }
 
   .glass {
     background: var(--glass);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    border-color: rgba(255, 240, 220, 0.1);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
   }
 
   .no-scrollbar { scrollbar-width: none; }
@@ -113,40 +106,84 @@ a, button, [role="button"], input, select, textarea {
 
   .scroll-reveal {
     opacity: 0;
-    transform: translate3d(0, 22px, 0);
-    transition: opacity 650ms cubic-bezier(0.2, 0.65, 0.3, 1),
-                transform 650ms cubic-bezier(0.2, 0.65, 0.3, 1);
+    transform: translate3d(0, 26px, 0) scale(0.985);
+    filter: blur(3px);
+    transition:
+      opacity 720ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
+      filter 720ms cubic-bezier(0.16, 1, 0.3, 1);
     will-change: opacity, transform;
   }
 
   .scroll-reveal.is-visible {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
   }
 
   .interactive-card {
-    transition: transform 260ms ease, box-shadow 260ms ease, border-color 260ms ease;
+    border: 1px solid var(--line);
+    background: linear-gradient(145deg, rgba(255, 240, 220, 0.045), rgba(121, 11, 19, 0.055));
+    transition:
+      transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 360ms ease,
+      border-color 360ms ease,
+      background-color 360ms ease;
   }
 
   .interactive-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lift);
-    border-color: rgba(var(--accent-rgb) / 0.24);
+    transform: translateY(-7px);
+    box-shadow: var(--shadow-lift), var(--glow);
+    border-color: rgba(255, 240, 220, 0.2);
   }
+}
+
+/* Shared motion polish for common cards and controls across all screens */
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-3xl"][class*="border"] {
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    background-color 300ms ease;
+}
+
+main [class*="rounded-2xl"][class*="border"]:hover,
+main [class*="rounded-3xl"][class*="border"]:hover {
+  border-color: rgba(255, 240, 220, 0.18);
+}
+
+main a img,
+main button img {
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 500ms ease;
+}
+
+main a:hover img,
+main button:hover img {
+  transform: scale(1.035);
+  filter: saturate(1.08);
+}
+
+main input,
+main textarea,
+main select {
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+
+main input:focus,
+main textarea:focus,
+main select:focus {
+  border-color: rgba(255, 240, 220, 0.42);
+  box-shadow: 0 0 0 3px rgba(121, 11, 19, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-
-  .scroll-reveal {
-    opacity: 1;
-    transform: none;
-  }
+  .scroll-reveal { opacity: 1; transform: none; filter: none; }
 }
