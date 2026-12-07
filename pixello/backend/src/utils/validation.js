@@ -179,8 +179,8 @@ const bookingsValidation = {
     body('booking_date')
       .exists()
       .withMessage('Booking date is required')
-      .isISO8601()
-      .withMessage('Please provide a valid booking date'),
+      .isDate({ format: 'YYYY-MM-DD', strictMode: true })
+      .withMessage('Booking date must be a valid date in YYYY-MM-DD format'),
     body('start_time')
       .if(body('booking_type').equals('hourly'))
       .exists()
