@@ -165,8 +165,7 @@ const bookingsValidation = {
 
   createBooking: [
     body('professional_id')
-      .exists()
-      .withMessage('Professional ID is required')
+      .optional()
       .isInt({ min: 1 })
       .withMessage('Professional ID must be a positive integer'),
     body('service_id')
