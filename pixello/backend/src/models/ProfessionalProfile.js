@@ -165,9 +165,10 @@ class ProfessionalProfile {
     if (fields.length === 0) return null;
 
     values.push(id);
-    const sql = `UPDATE professional_profiles SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
+    const sql = `UPDATE professional_profiles SET ${fields.join(', ')} WHERE id = ?`;
     await execute(sql, values);
-    return await this.findByUserId((await queryOne('SELECT user_id FROM professional_profiles WHERE id = ?', [id])).user_id);
+    const owner = await queryOne('SELECT user_id FROM professional_profiles WHERE id = ?', [id]);
+    return owner ? await this.findByUserId(owner.user_id) : null;
   }
 
   static async search({ category_id, city, min_price, max_price, rating_min, limit = 50, offset = 0 } = {}) {
