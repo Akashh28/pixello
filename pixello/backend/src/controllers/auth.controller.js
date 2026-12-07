@@ -101,10 +101,6 @@ const login = async (req, res, next) => {
       });
     }
 
-    if (user.role === 'business') {
-      return res.status(403).json({ status: 'error', message: 'Business accounts are no longer supported. Please contact support for assistance.' });
-    }
-
     // Check if password is correct
     const isMatch = await User.comparePassword(password, user.password_hash);
     if (!isMatch) {
@@ -112,6 +108,10 @@ const login = async (req, res, next) => {
         status: 'error',
         message: 'Invalid credentials.',
       });
+    }
+
+    if (user.role === 'business') {
+      return res.status(403).json({ status: 'error', message: 'Business accounts are no longer supported. Please contact support for assistance.' });
     }
 
     // Check if user is active
@@ -159,7 +159,7 @@ const refreshToken = async (req, res, next) => {
 
     // Get user
     const user = await User.findById(decoded.id);
-    if (!user || !user.is_active) {
+    if (!user || !user.is_active || user.role === 'business') {
       return res.status(401).json({
         status: 'error',
         message: 'User not found or deactivated.',
