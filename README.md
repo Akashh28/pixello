@@ -179,7 +179,7 @@ cd pixello/frontend
 npm run build
 ```
 
-GitHub Actions runs both checks on pull requests and pushes to `main`.
+GitHub Actions checks backend syntax, runs unit and MySQL integration tests, and builds the frontend on pull requests and pushes to `main`.
 
 ## Design
 
