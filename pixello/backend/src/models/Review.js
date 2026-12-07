@@ -22,7 +22,7 @@ class Review {
       SELECT r.*, u.full_name as customer_name, u.avatar_url as customer_avatar
       FROM reviews r
       JOIN users u ON r.customer_id = u.id
-      WHERE r.professional_id = ?
+      WHERE r.professional_id = ? AND r.is_hidden = 0
       ORDER BY r.created_at DESC
     `;
     return await query(sql, [professionalId]);
@@ -70,11 +70,6 @@ class Review {
       fields.push('comment = ?');
       values.push(reviewData.comment);
     }
-    if (reviewData.is_hidden !== undefined) {
-      fields.push('is_hidden = ?');
-      values.push(reviewData.is_hidden ? 1 : 0);
-    }
-
     if (fields.length === 0) return null;
 
     values.push(id);
