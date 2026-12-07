@@ -22,27 +22,31 @@ const authMiddleware = async (req, res, next) => {
     });
   }
 
+  let decoded;
   try {
-    const decoded = await verifyToken(token, config.jwtSecret, tokenOptions);
-    const userId = Number(decoded.id);
-
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
-      return res.status(401).json({ status: 'error', message: 'Invalid token. Please log in again.' });
-    }
-
-    // Re-read the account so deactivation and role changes take effect immediately.
-    const user = await User.findById(userId);
-    if (!user || !user.is_active) {
-      return res.status(401).json({ status: 'error', message: 'Your account is unavailable. Please log in again.' });
-    }
-
-    req.user = { id: user.id, role: user.role, email: user.email };
-    return next();
+    decoded = await verifyToken(token, config.jwtSecret, tokenOptions);
   } catch (error) {
     return res.status(401).json({
       status: 'error',
       message: 'Invalid or expired token. Please log in again.',
     });
+  }
+
+  const userId = Number(decoded.id);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    return res.status(401).json({ status: 'error', message: 'Invalid token. Please log in again.' });
+  }
+
+  // Re-read the account so deactivation and role changes take effect immediately.
+  try {
+    const user = await User.findById(userId);
+    if (!user || !user.is_active) {
+      return res.status(401).json({ status: 'error', message: 'Your account is unavailable. Please log in again.' });
+    }
+    req.user = { id: user.id, role: user.role, email: user.email };
+    return next();
+  } catch (error) {
+    return next(error);
   }
 };
 
