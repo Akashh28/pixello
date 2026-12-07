@@ -109,12 +109,14 @@ class Availability {
     const slots = await this.findByDate(professionalId, date);
     // No custom schedule for the date: the booking flow uses the default 09:00–18:00 window.
     if (slots.length === 0) {
-      return startTime >= '09:00:00' && endTime <= '18:00:00' && startTime < endTime;
+      const start = startTime.length === 5 ? startTime + ':00' : startTime;
+      const end = endTime.length === 5 ? endTime + ':00' : endTime;
+      return start >= '09:00:00' && end <= '18:00:00' && start < end;
     }
     return slots.some((slot) =>
       Number(slot.is_available) === 1 &&
-      slot.start_time <= startTime &&
-      slot.end_time >= endTime
+      (slot.start_time <= (startTime.length === 5 ? startTime + ':00' : startTime)) &&
+      (slot.end_time >= (endTime.length === 5 ? endTime + ':00' : endTime))
     );
   }
 }
