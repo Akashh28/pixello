@@ -23,6 +23,10 @@ The project is built as a modular React + Express application with MySQL persist
 - Message customers and receive booking/payment notifications.
 - Track bookings and ratings.
 
+### Business
+- Create and manage projects with budgets, dates and project status.
+- Business team invitations are not enabled yet; the team page currently shows the business owner only.
+
 ### Admin
 - Manage users and professional verification requests.
 - Moderate reports and reviews.
