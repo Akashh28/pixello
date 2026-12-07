@@ -1,9 +1,11 @@
 # PIXELLO – System Architecture (Phase 1)
 
 ## 1. Requirements analysis
+
+Pixello supports three account roles: Customer, Professional and Admin. Business accounts and the associated project/team/billing modules are intentionally excluded from the product scope.
 | Area | Summary |
 |---|---|
-| Actors | Customer, Professional, Business, Admin |
+| Actors | Customer, Professional, Admin |
 | Core flow | Search → pick professional/service → request booking → professional accepts → simulated payment → confirmed → in progress → completed → review |
 | Supporting features | Messaging, notifications, favourites, reports, verification, recommendations |
 | Non-functional | JWT auth, bcrypt, role-based access, prepared statements, server-side validation, upload validation, responsive + accessible UI |
@@ -38,7 +40,7 @@ Backend modules (each = routes + controller + service + model): `auth`, `users`,
 - **Payments:** simulated; a `transaction_ref` is generated, no real gateway.
 
 ## 4. Database overview (17 tables, see `database/schema.sql`)
-users 1—1 customer_profiles / business_profiles / professional_profiles;
+users 1—1 customer_profiles / professional_profiles;
 categories 1—N professional_profiles; professional_profiles 1—N services, portfolios, availability, professional_verifications;
 bookings N—1 users(customer), professional_profiles, services; bookings 1—1 payments, 1—1 reviews;
 conversations 1—N messages; users 1—N notifications, favourites, reports.
