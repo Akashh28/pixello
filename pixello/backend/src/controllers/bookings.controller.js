@@ -9,6 +9,10 @@ const createBooking = async (req, res, next) => {
       return res.status(403).json({ status: 'error', message: 'Only customers can create bookings.' });
     }
     const { service_id, booking_type, booking_date, start_time, end_time, location, notes } = req.body;
+    if (!booking_date || booking_date < new Date().toISOString().slice(0, 10)) {
+      return res.status(400).json({ status: 'error', message: 'Choose a booking date that is today or later.' });
+    }
+
     const service = await Service.findById(Number(service_id));
     if (!service) return res.status(404).json({ status: 'error', message: 'Service not found.' });
     if (req.body.professional_id && Number(req.body.professional_id) !== Number(service.professional_id)) {
@@ -43,7 +47,6 @@ const createBooking = async (req, res, next) => {
       booking_type, booking_date, start_time: booking_type === 'hourly' ? start_time : null,
       end_time: booking_type === 'hourly' ? end_time : null, location, notes, total_amount: amount,
     });
-    await Payment.create(bookingId, { amount, method: 'card', status: 'pending' });
     const booking = await Booking.findById(bookingId);
     return res.status(201).json({ status: 'success', data: { booking } });
   } catch (error) { next(error); }
