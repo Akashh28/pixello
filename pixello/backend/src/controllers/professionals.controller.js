@@ -276,3 +276,47 @@ export const getVerificationStatus = async (req, res, next) => {
     next(error);
   }
 };
+
+export const getPortfolioByProfessional = async (req, res, next) => {
+  try {
+    const professional = await ProfessionalProfile.findById(req.params.id);
+
+    if (!professional) {
+      return res.status(404).json({
+        success: false,
+        message: 'Professional not found.',
+      });
+    }
+
+    const portfolio = await Portfolio.findByProfessionalId(professional.id);
+
+    res.json({
+      success: true,
+      data: { items: portfolio },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getReviewsByProfessional = async (req, res, next) => {
+  try {
+    const professional = await ProfessionalProfile.findById(req.params.id);
+
+    if (!professional) {
+      return res.status(404).json({
+        success: false,
+        message: 'Professional not found.',
+      });
+    }
+
+    const reviews = await Review.findByProfessionalsId(professional.id);
+
+    res.json({
+      success: true,
+      data: { reviews },
+    });
+  } catch (error) {
+    next(error);
+  }
+};

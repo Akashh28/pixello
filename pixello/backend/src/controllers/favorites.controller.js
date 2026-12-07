@@ -124,7 +124,7 @@ export const checkFavoriteStatus = async (req, res, next) => {
 
     res.json({
       success: true,
-      data: { is_favorite: isFavourite },
+      data: { is_favorited: isFavourite },
     });
   } catch (error) {
     next(error);

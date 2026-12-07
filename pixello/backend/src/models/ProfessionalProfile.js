@@ -37,7 +37,7 @@ class ProfessionalProfile {
       SELECT pp.*, c.name as category_name, c.slug as category_slug
       FROM professional_profiles pp
       JOIN categories c ON pp.category_id = c.id
-      WHERE pp.id = ? AND pp.is_verified = 1
+      WHERE pp.id = ?
     `;
     return await queryOne(sql, [id]);
   }

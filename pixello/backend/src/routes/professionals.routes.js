@@ -11,6 +11,8 @@ import {
   deleteProfile,
   addService,
   getServicesByProfessional,
+  getPortfolioByProfessional,
+  getReviewsByProfessional,
 } from '../controllers/professionals.controller.js';
 
 const router = Router();
@@ -20,8 +22,10 @@ router.get('/', getProfessionals);
 router.get('/slug/:slug', getProfessionals);
 router.get('/:id', validate, getProfessionalById);
 
-// Professions-specific routes
+// Professional sub-routes
 router.get('/:id/services', getServicesByProfessional);
+router.get('/:id/portfolio', getPortfolioByProfessional);
+router.get('/:id/reviews', getReviewsByProfessional);
 
 // Authenticated routes - Professionals only
 router.post('/profile', protect, isProfessional, professionalsValidation.createProfile, validate, createProfile);
