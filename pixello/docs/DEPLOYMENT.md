@@ -11,7 +11,7 @@ This is a provider-neutral deployment guide. It does not assume that a hosting a
 
 ## 2. Database
 1. Create a production database and a dedicated application user.
-2. Apply `database/schema.sql` after reviewing it against the target database.
+2. Apply `database/schema.sql` after reviewing it against the target database. For an existing Pixello database, also apply the numbered SQL files in `database/migrations/`.
 3. Use automated backups and test restoration.
 4. Restrict network access to the backend host.
 5. Do not use development seed data in production.
