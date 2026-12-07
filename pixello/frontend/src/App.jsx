@@ -19,6 +19,7 @@ import Favorites from './pages/Favorites';
 import Services from './pages/dashboard/Services';
 import ProfileEdit from './pages/dashboard/ProfileEdit';
 import Projects from './pages/dashboard/Projects';
+import ProjectForm from './pages/dashboard/ProjectForm';
 import Team from './pages/dashboard/Team';
 import Billing from './pages/dashboard/Billing';
 import ComingSoon from './pages/ComingSoon';
@@ -193,6 +194,30 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['business']}>
               <Projects />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/projects/new"
+          element={
+            <ProtectedRoute allowedRoles={['business']}>
+              <ProjectForm />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/projects/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={['business']}>
+              <ProjectForm />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/projects/:id"
+          element={
+            <ProtectedRoute allowedRoles={['business']}>
+              <ProjectForm />
             </ProtectedRoute>
           }
         />
