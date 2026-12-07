@@ -52,7 +52,19 @@ export default function Messages() {
     setLoading(true);
     try {
       const response = await api.get('/conversations');
-      setConversations(response.data.data.conversations || []);
+      setConversations((response.data.data.conversations || []).map((conversation) => ({
+        ...conversation,
+        other_participant: {
+          name: conversation.other_user_name,
+          avatar_url: conversation.other_user_avatar,
+          category: conversation.other_user_role,
+        },
+        last_message: conversation.last_message_content ? {
+          content: conversation.last_message_content,
+          sender_id: conversation.last_message_sender_id,
+          created_at: conversation.last_message_created_at,
+        } : null,
+      })));
     } catch (error) {
       notify('Failed to load conversations', 'error');
     } finally {

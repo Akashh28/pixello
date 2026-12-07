@@ -70,7 +70,7 @@ export default function ProfessionalProfile() {
   const fetchProfessional = async () => {
     try {
       const response = await api.get(`/professionals/${id}`);
-      setProfessional(response.data.data);
+      setProfessional(response.data.data.professional || response.data.data);
     } catch (error) {
       notify('Failed to load professional profile', 'error');
       navigate('/explore');
@@ -145,7 +145,7 @@ export default function ProfessionalProfile() {
       return;
     }
     // Navigate to booking page with service pre-selected
-    navigate(`/bookings/new?professional=${id}&service=${service.id}`);
+    navigate(`/services/${service.id}`);
   };
 
   if (loading || !professional) {

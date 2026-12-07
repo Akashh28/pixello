@@ -36,7 +36,16 @@ export default function AdminVerifications() {
       const response = await api.get('/admin/verifications', {
         params: { status: filter !== 'all' ? filter : undefined, search }
       });
-      setVerifications(response.data.data?.verifications || response.data.data || []);
+      const records = response.data.data?.verifications || [];
+      setVerifications(records.map((record) => ({
+        ...record,
+        user: { full_name: record.full_name, email: record.email },
+        message: record.message || record.notes || '',
+        documents: record.document_url ? [{
+          url: record.document_url,
+          name: 'Verification document',
+        }] : [],
+      })));
     } catch (error) {
       notify('Failed to load verifications', 'error');
     } finally {

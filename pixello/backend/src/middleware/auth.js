@@ -4,75 +4,79 @@ import { User } from '../models/index.js';
 import { config } from '../config/env.js';
 
 const verifyToken = promisify(jwt.verify).bind(jwt);
+const tokenOptions = { algorithms: ['HS256'] };
+
+const readBearerToken = (req) => {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return null;
+  return header.slice(7).trim() || null;
+};
 
 const authMiddleware = async (req, res, next) => {
-  let token;
-
-  // Get token from Authorization header
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  }
-
-  // Get token from cookies (for refresh token flow)
-  if (!token && req.cookies && req.cookies.jwt) {
-    token = req.cookies.jwt;
-  }
+  const token = readBearerToken(req);
 
   if (!token) {
     return res.status(401).json({
       status: 'error',
-      message: 'You are not logged in! Please log in to access this resource.',
+      message: 'You are not logged in. Please log in to access this resource.',
     });
   }
 
+  let decoded;
   try {
-    // Verify token
-    const decoded = await verifyToken(token, config.jwtSecret);
-
-    // Attach user to request
-    req.user = decoded;
-    next();
-  } catch (err) {
+    decoded = await verifyToken(token, config.jwtSecret, tokenOptions);
+  } catch (error) {
     return res.status(401).json({
       status: 'error',
-      message: 'Invalid token. Please log in again.',
+      message: 'Invalid or expired token. Please log in again.',
     });
+  }
+
+  const userId = Number(decoded.id);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    return res.status(401).json({ status: 'error', message: 'Invalid token. Please log in again.' });
+  }
+
+  // Re-read the account so deactivation and role changes take effect immediately.
+  try {
+    const user = await User.findById(userId);
+    if (!user || !user.is_active) {
+      return res.status(401).json({ status: 'error', message: 'Your account is unavailable. Please log in again.' });
+    }
+    req.user = { id: user.id, role: user.role, email: user.email };
+    return next();
+  } catch (error) {
+    return next(error);
   }
 };
 
 const protect = authMiddleware;
 
-// Role-based access control
-const restrictTo = (...roles) => {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({
-        status: 'error',
-        message: 'You do not have permission to perform this action.',
-      });
-    }
-    next();
-  };
+const restrictTo = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({
+      status: 'error',
+      message: 'You do not have permission to perform this action.',
+    });
+  }
+  return next();
 };
 
-// Optional auth - for endpoints that work for both logged in and non-logged users
 const optionalAuth = async (req, res, next) => {
-  let token;
+  const token = readBearerToken(req);
+  if (!token) return next();
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  }
-
-  if (token) {
-    try {
-      const decoded = await verifyToken(token, config.jwtSecret);
-      req.user = decoded;
-    } catch (err) {
-      // Don't throw error, just continue without user
+  try {
+    const decoded = await verifyToken(token, config.jwtSecret, tokenOptions);
+    const user = await User.findById(Number(decoded.id));
+    if (user && user.is_active) {
+      req.user = { id: user.id, role: user.role, email: user.email };
     }
+  } catch (error) {
+    // Public endpoints remain public when an optional token is invalid.
   }
 
-  next();
+  return next();
 };
 
 export { authMiddleware, protect, restrictTo, optionalAuth };

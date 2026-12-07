@@ -32,9 +32,17 @@ export const getServiceById = async (req, res, next) => {
       });
     }
 
-    res.json({
+    const professional = await ProfessionalProfile.findById(Number(service.professional_id));
+    return res.json({
       success: true,
-      data: { service },
+      data: {
+        service: {
+          ...service,
+          category: professional?.category_name || '',
+          cover_image_url: professional?.cover_image_url || null,
+        },
+        professional,
+      },
     });
   } catch (error) {
     next(error);
@@ -71,14 +79,17 @@ export const createService = async (req, res, next) => {
 
 export const updateService = async (req, res, next) => {
   try {
-    const service = await Service.update(req.params.id, req.body);
-
-    if (!service) {
-      return res.status(404).json({
-        success: false,
-        message: 'Service not found.',
-      });
+    const existingService = await Service.findById(req.params.id);
+    if (!existingService) {
+      return res.status(404).json({ success: false, message: 'Service not found.' });
     }
+
+    const profile = await ProfessionalProfile.findByUserId(req.user.id);
+    if (!profile || Number(existingService.professional_id) !== Number(profile.id)) {
+      return res.status(403).json({ success: false, message: 'You can only update your own services.' });
+    }
+
+    const service = await Service.update(req.params.id, req.body);
 
     res.json({
       success: true,
@@ -114,7 +125,7 @@ export const deleteService = async (req, res, next) => {
     }
 
     // Check if user owns the service
-    if (service.professional_id !== profile.id) {
+    if (Number(service.professional_id) !== Number(profile.id)) {
       return res.status(403).json({
         success: false,
         message: 'You can only delete your own services.',
