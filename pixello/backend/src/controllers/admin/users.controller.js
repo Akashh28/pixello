@@ -65,7 +65,7 @@ export const getAllUsers = async (req, res, next) => {
  */
 export const getUserById = async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id);
+    const user = await queryOne('SELECT id, full_name, email, phone, role, avatar_url, is_active, created_at FROM users WHERE id = ?', [req.params.id]);
 
     if (!user) {
       return res.status(404).json({

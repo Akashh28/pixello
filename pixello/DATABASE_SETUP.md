@@ -1,122 +1,55 @@
-# PIXELLO Database Setup
+# Pixello database setup
 
-## Prerequisites
+## Requirements
+- MySQL 8+
+- A database account with permission to create tables and indexes
+- Node.js 20+ for the API and seed scripts
 
-1. MySQL 8.0 or later installed and running
-2. Node.js 18+ installed
-3. npm dependencies installed
+## Create the database
 
-## Database User Setup (if needed)
+From the repository root:
 
-If MySQL requires a password for the root user or you need to create a dedicated user:
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS pixello CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p pixello < pixello/database/schema.sql
+```
+
+For a development database with sample users and services, run `node src/scripts/seed-data.js` from `pixello/backend` after configuring `.env`. That script applies the schema and inserts sample records; use it on a fresh local database, not after manually loading the same sample records.
+
+## Backend connection
+
+Copy `pixello/backend/.env.example` to `pixello/backend/.env` and set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`.
+
+For a dedicated local database user:
 
 ```sql
--- Connect to MySQL as root (often with sudo on Linux or via MySQL Workbench)
--- Create a new user for the project
-CREATE USER 'pixello'@'localhost' IDENTIFIED BY 'secure_password';
-GRANT ALL PRIVILEGES ON pixello.* TO 'pixello'@'localhost';
+CREATE USER 'pixello_app'@'localhost' IDENTIFIED BY 'use-a-unique-local-password';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+ON pixello.* TO 'pixello_app'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Update `backend/.env` with the correct credentials:
-```
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=pixello
-DB_PASSWORD=secure_password
-DB_NAME=pixello
-```
+Use a separate least-privilege account for production and never commit credentials.
 
-## Running the Seed Scripts
+## Administrator account
 
-### Option 1: Fresh Database Setup (Recommended)
-
-Run `seed-data.js` first to create the schema and seed all data:
+Set `ADMIN_PASSWORD` in the backend `.env` to a unique password of at least 12 characters, then run:
 
 ```bash
-cd backend
-npm install  # if not already done
-node src/scripts/seed-data.js
-```
-
-This will:
-1. Create all tables from `database/schema.sql`
-2. Create the admin user with credentials `admin@pixello.com` / `admin123`
-3. Create 4 sample customers with profile data
-4. Create 10 professional users with verified profiles
-5. Create a business user
-6. Create sample services, bookings, payments, and reviews
-
-### Option 2: Admin-only Seeding
-
-If you need to create/verify the admin user separately (database already exists):
-
-```bash
+cd pixello/backend
 node src/scripts/seed-admin.js
 ```
 
-This ensures the admin user exists with the correct password from `ADMIN_PASSWORD` env variable.
+The seed script intentionally has no default admin password.
 
-### Option 2: Manual MySQL Commands
-
-If you prefer to run SQL directly:
-
-```bash
-mysql -u root -p < database/schema.sql
-```
-
-Then insert users with proper bcrypt hashes using seed-data.js, or manually generate hashes.
-
-## Verifying the Setup
-
-After running the seed script, you should see:
-
-```
-🔍 Reading database schema...
-🔨 Creating database schema...
-✅ Schema created successfully!
-🔨 Seeding initial data...
-   ✓ Categories created
-   ✓ Admin user created
-   ✓ Customers created
-   ✓ Professionals created
-   ✓ Business user created
-   ✓ Services created
-   ✓ Bookings and payments created
-
-📋 Database seeding complete!
-
-🔐 Default credentials for admin:
-   Email: admin@pixello.com
-   Password: admin123
-```
-
-## Starting the Backend Server
+## Existing database migrations
+For an existing Pixello database that already has the base schema, apply migrations in order. Current migration:
 
 ```bash
-cd backend
-npm run dev
+mysql -u root -p pixello < pixello/database/migrations/001_business_projects.sql
 ```
 
-The server will start at `http://localhost:5000`
-
-## Accessing Admin Panel
-
-1. Login with `admin@pixello.com` / `admin123`
-2. Navigate to `/admin/users` to manage users
-3. Navigate to `/admin/verifications` to manage professional verifications
-
-## Troubleshooting
-
-### MySQL Connection Issues
-- Ensure MySQL service is running
-- Check credentials in `backend/.env`
-- Try connecting with: `mysql -u root -p`
-
-### Permission Denied
-- Make sure the MySQL user has privileges on the `pixello` database
-- Run `FLUSH PRIVILEGES;` in MySQL after granting permissions
-
-### Already Has Admin Error
-- The seed script checks for existing admin and won't create duplicates
-- To reset: `DELETE FROM users WHERE role = 'admin' AND id = 100;` (then re-run seed)
+## Notes
+- Run schema changes against a backup before updating an existing database.
+- `seed.sql` is development sample data, not production data.
+- Payment records are simulated.

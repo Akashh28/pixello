@@ -62,7 +62,7 @@ export const getFavoriteById = async (req, res, next) => {
       });
     }
 
-    if (favourite.user_id !== userId && req.user.role !== 'admin') {
+    if (Number(favourite.user_id) !== Number(userId) && req.user.role !== 'admin') {
       return res.status(403).json({
         success: false,
         message: 'Unauthorized',

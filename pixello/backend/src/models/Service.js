@@ -18,12 +18,12 @@ class Service {
   }
 
   static async findByProfessionalId(professionalId) {
-    const sql = 'SELECT * FROM services WHERE professional_id = ? AND is_active = 1 ORDER BY created_at ASC';
+    const sql = 'SELECT * FROM services WHERE professional_id = ? AND is_active = 1 ORDER BY id ASC';
     return await query(sql, [professionalId]);
   }
 
   static async findAll({ limit = 50, offset = 0 } = {}) {
-    const sql = 'SELECT * FROM services WHERE is_active = 1 ORDER BY created_at DESC LIMIT ? OFFSET ?';
+    const sql = 'SELECT * FROM services WHERE is_active = 1 ORDER BY id DESC LIMIT ? OFFSET ?';
     return await query(sql, [limit, offset]);
   }
 

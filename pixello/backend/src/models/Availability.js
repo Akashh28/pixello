@@ -16,14 +16,47 @@ class Availability {
     return result.insertId;
   }
 
-  static async findByProfessionalId(professionalId) {
-    const sql = 'SELECT * FROM availability WHERE professional_id = ? ORDER BY available_date ASC';
-    return await query(sql, [professionalId]);
+  static async findByProfessionalId(professionalId, filters = {}) {
+    const conditions = ['professional_id = ?'];
+    const values = [professionalId];
+
+    if (filters.date) {
+      conditions.push('available_date = ?');
+      values.push(filters.date);
+    }
+    if (filters.from) {
+      conditions.push('available_date >= ?');
+      values.push(filters.from);
+    }
+    if (filters.to) {
+      conditions.push('available_date <= ?');
+      values.push(filters.to);
+    }
+
+    return await query(
+      'SELECT * FROM availability WHERE ' + conditions.join(' AND ') +
+      ' ORDER BY available_date ASC, start_time ASC',
+      values
+    );
   }
 
   static async findByDate(professionalId, date) {
-    const sql = 'SELECT * FROM availability WHERE professional_id = ? AND available_date = ? AND is_available = 1';
-    return await queryOne(sql, [professionalId, date]);
+    return await query(
+      'SELECT * FROM availability WHERE professional_id = ? AND available_date = ? ORDER BY start_time ASC',
+      [professionalId, date]
+    );
+  }
+
+  static async hasOverlap(professionalId, date, startTime, endTime, excludeId = null) {
+    const sql = `SELECT id FROM availability
+      WHERE professional_id = ? AND available_date = ?
+        AND start_time < ? AND end_time > ?
+        ${excludeId ? 'AND id <> ?' : ''}
+      LIMIT 1`;
+    const params = [professionalId, date, endTime, startTime];
+    if (excludeId) params.push(excludeId);
+    const rows = await query(sql, params);
+    return rows.length > 0;
   }
 
   static async findById(id) {
@@ -73,22 +106,18 @@ class Availability {
   }
 
   static async checkSlotAvailable(professionalId, date, startTime, endTime) {
-    // Check if there's any time overlap with existing bookings or unavailable slots
-    const sql = `
-      SELECT a.id
-      FROM availability a
-      WHERE a.professional_id = ?
-      AND a.available_date = ?
-      AND a.is_available = 1
-      AND (
-        (a.start_time < ? AND a.end_time > ?) OR
-        (a.start_time > ? AND a.start_time < ?) OR
-        (a.end_time > ? AND a.end_time < ?) OR
-        (a.start_time <= ? AND a.end_time >= ?)
-      )
-    `;
-    const result = await query(sql, [professionalId, date, endTime, startTime, startTime, endTime, startTime, endTime, startTime, endTime]);
-    return result.length === 0;
+    const slots = await this.findByDate(professionalId, date);
+    // No custom schedule for the date: the booking flow uses the default 09:00–18:00 window.
+    if (slots.length === 0) {
+      const start = startTime.length === 5 ? startTime + ':00' : startTime;
+      const end = endTime.length === 5 ? endTime + ':00' : endTime;
+      return start >= '09:00:00' && end <= '18:00:00' && start < end;
+    }
+    return slots.some((slot) =>
+      Number(slot.is_available) === 1 &&
+      (slot.start_time <= (startTime.length === 5 ? startTime + ':00' : startTime)) &&
+      (slot.end_time >= (endTime.length === 5 ? endTime + ':00' : endTime))
+    );
   }
 }
 

@@ -2,14 +2,40 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const developmentJwtSecret = 'pixello-development-only-access-secret-change-before-deploy';
+const developmentRefreshSecret = 'pixello-development-only-refresh-secret-change-before-deploy';
+
+if (nodeEnv === 'production') {
+  const requiredSecrets = [
+    ['JWT_SECRET', process.env.JWT_SECRET],
+    ['JWT_REFRESH_SECRET', process.env.JWT_REFRESH_SECRET],
+  ];
+  const missingSecrets = requiredSecrets
+    .filter(([, value]) => !value || value.length < 32)
+    .map(([name]) => name);
+
+  if (missingSecrets.length) {
+    throw new Error(`Production requires strong secrets (at least 32 characters): ${missingSecrets.join(', ')}`);
+  }
+
+  if (process.env.JWT_SECRET === process.env.JWT_REFRESH_SECRET) {
+    throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different values.');
+  }
+
+  if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN.trim() === '*' || !process.env.CORS_ORIGIN.trim()) {
+    throw new Error('Production requires CORS_ORIGIN to contain the frontend origin(s), not *.');
+  }
+}
+
 export const config = {
-  port: process.env.PORT || 3001,
-  jwtSecret: process.env.JWT_SECRET || 'change-this-in-production',
-  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'change-refresh-secret-in-production',
+  port: process.env.PORT || 5000,
+  jwtSecret: process.env.JWT_SECRET || developmentJwtSecret,
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || developmentRefreshSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
 };
 
 export const dbConfig = {

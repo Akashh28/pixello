@@ -23,7 +23,10 @@ const config = {
 };
 
 const userPassword = 'password123'; // Default password for regular users
-const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'; // Admin password from env
+const adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminPassword || adminPassword.length < 12) {
+  throw new Error('Set ADMIN_PASSWORD in backend/.env to a unique password of at least 12 characters.');
+}
 const saltRounds = 10;
 
 async function seedDatabase() {
@@ -234,7 +237,6 @@ async function seedDatabase() {
     console.log('\n📋 Database seeding complete!');
     console.log(`\n🔐 Default credentials for admin:`);
     console.log(`   Email: admin@pixello.com`);
-    console.log(`   Password: ${adminPassword}`);
 
   } catch (error) {
     console.error('❌ Error seeding database:', error.message);

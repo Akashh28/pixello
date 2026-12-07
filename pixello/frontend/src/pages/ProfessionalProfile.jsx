@@ -228,17 +228,7 @@ export default function ProfessionalProfile() {
 
       return;
     }
-
-    if (user.role !== 'customer') {
-      notify('Only customers can book services', 'info');
-      return;
-    }
-
-    if (!service?.id) {
-      notify('Service not found', 'error');
-      return;
-    }
-
+    // Navigate to booking page with service pre-selected
     navigate(`/services/${service.id}`);
   };
 

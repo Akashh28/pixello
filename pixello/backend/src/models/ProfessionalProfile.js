@@ -43,7 +43,7 @@ class ProfessionalProfile {
       FROM professional_profiles pp
       JOIN users u ON pp.user_id = u.id
       LEFT JOIN categories c ON pp.category_id = c.id
-      WHERE pp.id = ?
+      WHERE pp.id = ? AND u.is_active = 1
     `;
     return await queryOne(sql, [id]);
   }
@@ -54,7 +54,7 @@ class ProfessionalProfile {
       FROM professional_profiles pp
       JOIN users u ON pp.user_id = u.id
       LEFT JOIN categories c ON pp.category_id = c.id
-      WHERE 1=1
+      WHERE u.is_active = 1
     `;
     const conditions = [];
     const values = [];
@@ -86,16 +86,14 @@ class ProfessionalProfile {
     return await query(sql, values);
   }
 
-  static async count({ category_slug, city, min_price, max_price } = {}) {
-    let sql = `
-      SELECT COUNT(*) as count
-      FROM professional_profiles pp
-      LEFT JOIN categories c ON pp.category_id = c.id
-      WHERE 1=1
-    `;
-    const conditions = [];
+  static async count({ category_id, category_slug, city, min_price, max_price, rating_min } = {}) {
+    const conditions = ['u.is_active = 1'];
     const values = [];
 
+    if (category_id) {
+      conditions.push('pp.category_id = ?');
+      values.push(category_id);
+    }
     if (category_slug) {
       conditions.push('c.slug = ?');
       values.push(category_slug);
@@ -112,13 +110,20 @@ class ProfessionalProfile {
       conditions.push('pp.starting_price <= ?');
       values.push(max_price);
     }
-
-    if (conditions.length > 0) {
-      sql += ' AND ' + conditions.join(' AND ');
+    if (rating_min !== undefined) {
+      conditions.push('pp.rating_avg >= ?');
+      values.push(rating_min);
     }
 
-    const result = await queryOne(sql, values);
-    return result.count;
+    const result = await queryOne(
+      `SELECT COUNT(*) AS count
+       FROM professional_profiles pp
+       JOIN users u ON pp.user_id = u.id
+       LEFT JOIN categories c ON pp.category_id = c.id
+       WHERE ${conditions.join(' AND ')}`,
+      values
+    );
+    return Number(result?.count || 0);
   }
 
   static async update(id, updates) {
@@ -157,33 +162,36 @@ class ProfessionalProfile {
       fields.push('cover_image_url = ?');
       values.push(updates.cover_image_url);
     }
-    if (updates.is_verified !== undefined) {
-      fields.push('is_verified = ?');
-      values.push(updates.is_verified);
-    }
-
     if (fields.length === 0) return null;
 
     values.push(id);
-    const sql = `UPDATE professional_profiles SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
+    const sql = `UPDATE professional_profiles SET ${fields.join(', ')} WHERE id = ?`;
     await execute(sql, values);
-    return await this.findByUserId((await queryOne('SELECT user_id FROM professional_profiles WHERE id = ?', [id])).user_id);
+    const owner = await queryOne('SELECT user_id FROM professional_profiles WHERE id = ?', [id]);
+    return owner ? await this.findByUserId(owner.user_id) : null;
   }
 
-  static async search({ category_id, city, min_price, max_price, rating_min, limit = 50, offset = 0 } = {}) {
-    let sql = `
-      SELECT pp.*, u.full_name as name, u.avatar_url, c.name as category_name, c.slug as category_slug
-      FROM professional_profiles pp
-      JOIN users u ON pp.user_id = u.id
-      LEFT JOIN categories c ON pp.category_id = c.id
-      WHERE 1=1
-    `;
-    const conditions = [];
+  static async search({
+    category_id,
+    category_slug,
+    city,
+    min_price,
+    max_price,
+    rating_min,
+    sort = 'rating',
+    limit = 50,
+    offset = 0,
+  } = {}) {
+    const conditions = ['u.is_active = 1'];
     const values = [];
 
     if (category_id) {
       conditions.push('pp.category_id = ?');
       values.push(category_id);
+    }
+    if (category_slug) {
+      conditions.push('c.slug = ?');
+      values.push(category_slug);
     }
     if (city) {
       conditions.push('pp.city = ?');
@@ -202,13 +210,26 @@ class ProfessionalProfile {
       values.push(rating_min);
     }
 
-    if (conditions.length > 0) {
-      sql += ' AND ' + conditions.join(' AND ');
-    }
-
-    sql += ' ORDER BY pp.rating_avg DESC, pp.review_count DESC LIMIT ? OFFSET ?';
+    const sortOptions = {
+      rating: 'pp.rating_avg DESC, pp.review_count DESC',
+      reviews: 'pp.review_count DESC, pp.rating_avg DESC',
+      price_asc: 'pp.starting_price ASC, pp.rating_avg DESC',
+      price_desc: 'pp.starting_price DESC, pp.rating_avg DESC',
+      experience: 'pp.years_experience DESC, pp.rating_avg DESC',
+      newest: 'pp.id DESC',
+    };
+    const orderBy = sortOptions[sort] || sortOptions.rating;
+    const sql = `
+      SELECT pp.*, u.full_name AS name, u.avatar_url,
+             c.name AS category_name, c.slug AS category_slug
+      FROM professional_profiles pp
+      JOIN users u ON pp.user_id = u.id
+      LEFT JOIN categories c ON pp.category_id = c.id
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY ${orderBy}
+      LIMIT ? OFFSET ?
+    `;
     values.push(limit, offset);
-
     return await query(sql, values);
   }
 

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { reviewsValidation } from '../utils/validation.js';
 import { validate } from '../middleware/validate.js';
-import { protect } from '../middleware/auth.js';
+import { protect, restrictTo } from '../middleware/auth.js';
 import {
   createReview,
   getReviews,
@@ -16,13 +16,13 @@ const router = Router();
 
 // Public routes
 router.get('/', getReviews);
+router.get('/my', protect, getMyReviews);
 router.get('/:id', reviewsValidation.id, validate, getReviewById);
 
 // Authenticated routes
 router.post('/', protect, reviewsValidation.createReview, validate, createReview);
-router.get('/my', protect, getMyReviews);
-router.patch('/:id', protect, reviewsValidation.id, validate, updateReview);
+router.patch('/:id', protect, reviewsValidation.id, reviewsValidation.updateReview, validate, updateReview);
 router.delete('/:id', protect, deleteReview);
-router.patch('/:id/hide', protect, hideReview);
+router.patch('/:id/hide', protect, restrictTo('admin'), hideReview);
 
 export default router;

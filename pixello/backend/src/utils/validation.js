@@ -179,8 +179,8 @@ const bookingsValidation = {
     body('booking_date')
       .exists()
       .withMessage('Booking date is required')
-      .isISO8601()
-      .withMessage('Please provide a valid booking date'),
+      .isDate({ format: 'YYYY-MM-DD', strictMode: true })
+      .withMessage('Booking date must be a valid date in YYYY-MM-DD format'),
     body('start_time')
       .if(body('booking_type').equals('hourly'))
       .exists()
@@ -221,6 +221,18 @@ const reviewsValidation = {
     param('id')
       .isInt({ min: 1 })
       .withMessage('Review ID must be a positive integer'),
+  ],
+
+  updateReview: [
+    body('rating')
+      .optional()
+      .isInt({ min: 1, max: 5 })
+      .withMessage('Rating must be between 1 and 5'),
+    body('comment')
+      .optional()
+      .trim()
+      .isLength({ max: 1000 })
+      .withMessage('Comment must be less than 1000 characters'),
   ],
 
   createReview: [

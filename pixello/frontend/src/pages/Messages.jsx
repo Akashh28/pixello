@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Send, Loader2, X, ChevronLeft, MoreVertical, Paperclip, Smile, Mic, Image, Search, Bell } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -31,6 +31,7 @@ const formatMessageTime = (dateStr) => {
 export default function Messages() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { notify } = useToast();
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +53,19 @@ export default function Messages() {
     setLoading(true);
     try {
       const response = await api.get('/conversations');
-      setConversations(response.data.data.conversations || []);
+      setConversations((response.data.data.conversations || []).map((conversation) => ({
+        ...conversation,
+        other_participant: {
+          name: conversation.other_user_name,
+          avatar_url: conversation.other_user_avatar,
+          category: conversation.other_user_role,
+        },
+        last_message: conversation.last_message_content ? {
+          content: conversation.last_message_content,
+          sender_id: conversation.last_message_sender_id,
+          created_at: conversation.last_message_created_at,
+        } : null,
+      })));
     } catch (error) {
       notify('Failed to load conversations', 'error');
     } finally {
@@ -74,6 +87,15 @@ export default function Messages() {
       notify('Failed to load messages', 'error');
     }
   };
+
+  useEffect(() => {
+    const initialConversation = location.state?.conversation;
+    if (!user || !initialConversation?.id) return;
+
+    setActiveConversation(initialConversation);
+    fetchMessages(initialConversation.id);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state?.conversation?.id, user]);
 
   const handleSelectConversation = (conversation) => {
     setActiveConversation(conversation);

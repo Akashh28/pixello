@@ -1,23 +1,13 @@
-import { ProfessionalVerification } from '../../models/ProfessionalVerification.js';
-import { User } from '../../models/User.js';
-import { ProfessionalProfile } from '../../models/ProfessionalProfile.js';
 import { queryOne, query, execute } from '../../config/database.js';
 
 /**
- * Get all verifications (Admin only)
+ * Get professional verification requests for administrators.
  */
 export const getVerifications = async (req, res, next) => {
   try {
     const { status = 'pending', page = 1, limit = 50, search } = req.query;
-
-    let sql = `
-      SELECT v.id, v.professional_id, v.document_url, v.reason, v.status, v.admin_notes, v.created_at,
-             u.full_name, u.email, u.phone, u.avatar_url,
-             pp.headline, pp.bio, pp.city, pp.rating_avg
-      FROM professional_verifications v
-      LEFT JOIN professional_profiles pp ON v.professional_id = pp.id
-      JOIN users u ON pp.user_id = u.id
-    `;
+    const safePage = Math.max(Number.parseInt(page, 10) || 1, 1);
+    const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 50, 1), 100);
     const conditions = [];
     const values = [];
 
@@ -25,73 +15,80 @@ export const getVerifications = async (req, res, next) => {
       conditions.push('v.status = ?');
       values.push(status);
     }
-
     if (search) {
-      conditions.push('(v.reason LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)');
-      const searchPattern = `%${search}%`;
-      values.push(searchPattern, searchPattern, searchPattern);
+      conditions.push('(v.notes LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)');
+      const pattern = `%${String(search).slice(0, 100)}%`;
+      values.push(pattern, pattern, pattern);
     }
 
-    if (conditions.length > 0) {
-      sql += ' WHERE ' + conditions.join(' AND ');
-    }
+    const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
+    const sql = `
+      SELECT v.id, v.professional_id, v.document_url, v.notes, v.notes AS message, v.status,
+             v.reviewed_by, v.reviewed_at, v.submitted_at, v.submitted_at AS created_at,
+             v.document_url AS document_url_for_ui,
+             u.full_name, u.email, u.phone, u.avatar_url,
+             pp.headline, pp.bio, pp.city, pp.rating_avg
+      FROM professional_verifications v
+      JOIN professional_profiles pp ON v.professional_id = pp.id
+      JOIN users u ON pp.user_id = u.id
+      ${where}
+      ORDER BY v.submitted_at DESC
+      LIMIT ? OFFSET ?
+    `;
+    const verifications = await query(sql, [...values, safeLimit, (safePage - 1) * safeLimit]);
 
-    sql += ' ORDER BY v.created_at DESC LIMIT ? OFFSET ?';
-    values.push(parseInt(limit), (parseInt(page) - 1) * parseInt(limit));
-
-    const verifications = await query(sql, values);
-
-    res.status(200).json({
+    return res.status(200).json({
       status: 'success',
-      data: { verifications, total: verifications.length },
+      data: { verifications, page: safePage, limit: safeLimit },
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
 /**
- * Update verification status (Admin only)
+ * Approve or reject a pending professional verification.
  */
 export const updateVerification = async (req, res, next) => {
   try {
-    const { status, notes } = req.body;
+    const { status } = req.body;
+    if (!['approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ status: 'error', message: 'Status must be approved or rejected.' });
+    }
+
     const verification = await queryOne(
       'SELECT * FROM professional_verifications WHERE id = ?',
       [req.params.id]
     );
-
     if (!verification) {
-      return res.status(404).json({
-        status: 'error',
-        message: 'Verification not found',
-      });
+      return res.status(404).json({ status: 'error', message: 'Verification not found.' });
     }
-
     if (verification.status !== 'pending') {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Verification already processed',
-      });
+      return res.status(409).json({ status: 'error', message: 'Verification has already been processed.' });
     }
 
-    // Update verification status
     await execute(
-      'UPDATE professional_verifications SET status = ?, admin_notes = ? WHERE id = ?',
-      [status, notes, req.params.id]
+      'UPDATE professional_verifications SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [status, req.user.id, req.params.id]
     );
 
-    // If approved, update professional profile verification status
     if (status === 'approved') {
       await execute(
         'UPDATE professional_profiles SET is_verified = 1 WHERE id = ?',
         [verification.professional_id]
       );
+    } else {
+      await execute(
+        'UPDATE professional_profiles SET is_verified = 0 WHERE id = ?',
+        [verification.professional_id]
+      );
     }
 
     const updatedVerification = await queryOne(
-      `SELECT v.id, v.professional_id, v.document_url, v.status, v.admin_notes, v.created_at,
-       u.full_name, u.email
+      `SELECT v.id, v.professional_id, v.document_url, v.notes, v.notes AS message, v.status,
+              v.reviewed_by, v.reviewed_at, v.submitted_at, v.submitted_at AS created_at,
+              v.document_url AS document_url_for_ui,
+              u.full_name, u.email
        FROM professional_verifications v
        JOIN professional_profiles pp ON v.professional_id = pp.id
        JOIN users u ON pp.user_id = u.id
@@ -99,12 +96,12 @@ export const updateVerification = async (req, res, next) => {
       [req.params.id]
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       status: 'success',
-      message: `Verification ${status} successfully`,
+      message: `Verification ${status} successfully.`,
       data: { verification: updatedVerification },
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };

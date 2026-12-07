@@ -19,10 +19,12 @@ import Favorites from './pages/Favorites';
 import Services from './pages/dashboard/Services';
 import ProfileEdit from './pages/dashboard/ProfileEdit';
 import Projects from './pages/dashboard/Projects';
+import ProjectForm from './pages/dashboard/ProjectForm';
 import Team from './pages/dashboard/Team';
 import Billing from './pages/dashboard/Billing';
 import ComingSoon from './pages/ComingSoon';
 import ServicesNew from './pages/ServicesNew';
+import Availability from './pages/dashboard/Availability';
 import AdminUsers from './pages/admin/Users';
 import AdminVerifications from './pages/admin/Verifications';
 import AdminReports from './pages/admin/Reports';
@@ -196,6 +198,30 @@ function AppRoutes() {
           }
         />
         <Route
+          path="dashboard/projects/new"
+          element={
+            <ProtectedRoute allowedRoles={['business']}>
+              <ProjectForm />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/projects/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={['business']}>
+              <ProjectForm />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/projects/:id"
+          element={
+            <ProtectedRoute allowedRoles={['business']}>
+              <ProjectForm />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="dashboard/team"
           element={
             <ProtectedRoute allowedRoles={['business']}>
@@ -216,6 +242,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['professional']}>
               <ServicesNew />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="dashboard/availability"
+          element={
+            <ProtectedRoute allowedRoles={['professional']}>
+              <Availability />
             </ProtectedRoute>
           }
         />

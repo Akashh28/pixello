@@ -1,4 +1,4 @@
-import { Booking, Payment, ProfessionalProfile, User, Service } from '../models/index.js';
+import { Booking, Payment, ProfessionalProfile, User, Service, Notification } from '../models/index.js';
 import { query } from '../config/database.js';
 
 const createBooking = async (req, res, next) => {
@@ -9,6 +9,10 @@ const createBooking = async (req, res, next) => {
       return res.status(403).json({ status: 'error', message: 'Only customers can create bookings.' });
     }
     const { service_id, booking_type, booking_date, start_time, end_time, location, notes } = req.body;
+    if (!booking_date || booking_date < new Date().toISOString().slice(0, 10)) {
+      return res.status(400).json({ status: 'error', message: 'Choose a booking date that is today or later.' });
+    }
+
     const service = await Service.findById(Number(service_id));
     if (!service) return res.status(404).json({ status: 'error', message: 'Service not found.' });
     if (req.body.professional_id && Number(req.body.professional_id) !== Number(service.professional_id)) {
@@ -43,7 +47,6 @@ const createBooking = async (req, res, next) => {
       booking_type, booking_date, start_time: booking_type === 'hourly' ? start_time : null,
       end_time: booking_type === 'hourly' ? end_time : null, location, notes, total_amount: amount,
     });
-    await Payment.create(bookingId, { amount, method: 'card', status: 'pending' });
     const booking = await Booking.findById(bookingId);
     return res.status(201).json({ status: 'success', data: { booking } });
   } catch (error) { next(error); }
@@ -84,12 +87,17 @@ const getMyBookings = async (req, res, next) => {
     if (user.role === 'customer') {
       // Customer's bookings
       const sql = `
-        SELECT b.*, p.headline as professional_headline, p.city as professional_city,
-               s.title as service_title, pay.id AS payment_id,
+        SELECT b.*, p.id AS professional_profile_id, p.user_id AS professional_user_id,
+               p.headline AS professional_headline, p.city AS professional_city,
+               p.cover_image_url AS professional_cover_image_url,
+               p.rating_avg AS professional_rating_avg, p.review_count AS professional_review_count,
+               pu.full_name AS professional_name, pu.avatar_url AS professional_avatar_url,
+               s.title AS service_title, pay.id AS payment_id,
                pay.status AS payment_status, pay.method AS payment_method,
                pay.transaction_ref AS payment_transaction_ref, pay.paid_at AS payment_paid_at
         FROM bookings b
         JOIN professional_profiles p ON b.professional_id = p.id
+        JOIN users pu ON p.user_id = pu.id
         JOIN services s ON b.service_id = s.id
         LEFT JOIN payments pay ON pay.booking_id = b.id
         WHERE b.customer_id = ?
@@ -114,12 +122,19 @@ const getMyBookings = async (req, res, next) => {
 
       // Professional's bookings
       const sql = `
-        SELECT b.*, u.full_name as customer_name, s.title as service_title,
-               pay.id AS payment_id, pay.status AS payment_status,
+        SELECT b.*, u.full_name AS customer_name, u.avatar_url AS customer_avatar_url,
+               p.id AS professional_profile_id, p.user_id AS professional_user_id,
+               p.headline AS professional_headline, p.city AS professional_city,
+               p.cover_image_url AS professional_cover_image_url,
+               p.rating_avg AS professional_rating_avg, p.review_count AS professional_review_count,
+               pu.full_name AS professional_name, pu.avatar_url AS professional_avatar_url,
+               s.title AS service_title, pay.id AS payment_id, pay.status AS payment_status,
                pay.method AS payment_method, pay.transaction_ref AS payment_transaction_ref,
                pay.paid_at AS payment_paid_at
         FROM bookings b
         JOIN users u ON b.customer_id = u.id
+        JOIN professional_profiles p ON b.professional_id = p.id
+        JOIN users pu ON p.user_id = pu.id
         JOIN services s ON b.service_id = s.id
         LEFT JOIN payments pay ON pay.booking_id = b.id
         WHERE b.professional_id = ?
@@ -183,7 +198,27 @@ const updateBookingStatus = async (req, res, next) => {
     if (!(transitions[role]?.[booking.status] || []).includes(status)) {
       return res.status(400).json({ status: 'error', message: `You cannot change this booking from ${booking.status} to ${status}.` });
     }
+    if (role === 'customer' && status === 'confirmed') {
+      const payment = await Payment.findByBookingId(req.params.id);
+      if (payment?.status !== 'success') {
+        return res.status(402).json({
+          status: 'error',
+          message: 'Complete the payment before confirming this booking.',
+        });
+      }
+    }
+
     const updatedBooking = await Booking.updateStatus(req.params.id, status);
+    const recipients = role === 'admin'
+      ? [booking.customer_id, booking.professional_user_id]
+      : [role === 'professional' ? booking.customer_id : booking.professional_user_id];
+    try {
+      await Promise.all(recipients.filter(Boolean).map((recipientId) =>
+        Notification.createBookingNotification(recipientId, booking.id, status)
+      ));
+    } catch (notificationError) {
+      console.error('Booking status notification failed:', notificationError.message);
+    }
     return res.status(200).json({ status: 'success', data: { booking: updatedBooking } });
   } catch (error) { next(error); }
 }
@@ -200,7 +235,7 @@ const cancelBooking = async (req, res, next) => {
     }
 
     // Check if user is the customer
-    if (booking.customer_id !== req.user.id) {
+    if (Number(booking.customer_id) !== Number(req.user.id)) {
       return res.status(403).json({
         status: 'error',
         message: 'You can only cancel your own bookings.',
@@ -243,7 +278,7 @@ const deleteBooking = async (req, res, next) => {
       });
     }
 
-    if (user.role !== 'admin' && booking.customer_id !== userId) {
+    if (user.role !== 'admin' && Number(booking.customer_id) !== Number(userId)) {
       return res.status(403).json({
         status: 'error',
         message: 'You are not authorized to delete this booking.',

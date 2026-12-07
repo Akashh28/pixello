@@ -36,8 +36,8 @@ class Report {
   }
 
   static async updateStatus(id, status, resolvedReason = null) {
-    const sql = 'UPDATE reports SET status = ?, resolved_reason = ? WHERE id = ?';
-    await execute(sql, [status, resolvedReason, id]);
+    const sql = 'UPDATE reports SET status = ? WHERE id = ?';
+    await execute(sql, [status, id]);
     return await this.findById(id);
   }
 

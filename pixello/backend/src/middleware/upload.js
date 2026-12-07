@@ -4,112 +4,93 @@ import fs from 'fs';
 import sharp from 'sharp';
 import { v4 as uuidv4 } from 'uuid';
 
-// Configure storage
-const uploadPath = process.env.UPLOAD_DIR || 'uploads';
-
-// Ensure upload directory exists
+const uploadPath = path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
 if (!fs.existsSync(uploadPath)) {
   fs.mkdirSync(uploadPath, { recursive: true });
 }
 
-// Multer storage configuration
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadPath);
-  },
+  destination: (req, file, cb) => cb(null, uploadPath),
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const filename = `${Date.now()}-${uuidv4()}${ext}`;
-    cb(null, filename);
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${Date.now()}-${uuidv4()}${ext}`);
   },
 });
 
-// File filter for allowed file types
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|gif|webp|mp4|mov|avi|webm|pdf/;
-  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+const allowedMimeTypes = new Map([
+  ['.jpg', ['image/jpeg']],
+  ['.jpeg', ['image/jpeg']],
+  ['.png', ['image/png']],
+  ['.gif', ['image/gif']],
+  ['.webp', ['image/webp']],
+  ['.mp4', ['video/mp4']],
+  ['.mov', ['video/quicktime']],
+  ['.avi', ['video/x-msvideo', 'video/avi']],
+  ['.webm', ['video/webm']],
+  ['.pdf', ['application/pdf']],
+]);
 
-  if (extname) {
-    return cb(null, true);
-  } else {
-    cb(new Error('Invalid file type. Only images, videos, and PDFs are allowed.'));
+const fileFilter = (req, file, cb) => {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const acceptedMimeTypes = allowedMimeTypes.get(ext);
+  if (!acceptedMimeTypes || !acceptedMimeTypes.includes(file.mimetype)) {
+    return cb(new Error('Invalid file type. Upload a supported image, video, or PDF.'));
   }
+  return cb(null, true);
 };
 
-// Multer upload configuration
 const upload = multer({
   storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
-    files: 10, // Maximum 10 files
+    fileSize: 5 * 1024 * 1024,
+    files: 10,
   },
   fileFilter,
 });
 
-// Process uploaded image with sharp
 const processImage = async (filepath, options = {}) => {
   const { width, height, quality = 80 } = options;
-
   const metadata = await sharp(filepath).metadata();
   const isPortrait = metadata.width < metadata.height;
   const outputWidth = width || (isPortrait ? 800 : 1200);
   const outputHeight = height || (isPortrait ? 1200 : 800);
-
   const outputPath = filepath.replace(/\.[^/.]+$/, '-processed.jpg');
 
   await sharp(filepath)
-    .resize(outputWidth, outputHeight, {
-      fit: 'inside',
-      withoutEnlargement: true,
-    })
+    .resize(outputWidth, outputHeight, { fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality })
     .toFile(outputPath);
 
   return outputPath;
 };
 
-// Upload single file
 const uploadSingle = upload.single('file');
+const uploadMultiple = upload.fields([{ name: 'files', maxCount: 10 }]);
 
-// Upload multiple files
-const uploadMultiple = upload.fields([
-  { name: 'files', maxCount: 10 },
-]);
-
-// Handle file upload errors
 const handleUploadError = (err, req, res, next) => {
+  if (!err) return next();
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({
-        status: 'error',
-        message: 'File too large. Maximum size is 5MB.',
-      });
+      return res.status(400).json({ status: 'error', message: 'File too large. Maximum size is 5MB.' });
     }
     if (err.code === 'LIMIT_FILE_COUNT') {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Too many files. Maximum is 10 files.',
-      });
+      return res.status(400).json({ status: 'error', message: 'Too many files. Maximum is 10 files.' });
     }
-    return res.status(400).json({
-      status: 'error',
-      message: err.message,
-    });
+    return res.status(400).json({ status: 'error', message: err.message });
   }
-
-  next(err);
+  return next(err);
 };
 
-// Process portfollio upload (image/video)
 const processPortfolioUpload = async (req, res, next) => {
-  if (!req.files || req.files.length === 0) {
-    return next();
-  }
+  const uploadedFiles = Array.isArray(req.files)
+    ? req.files
+    : Object.values(req.files || {}).flat();
+
+  if (uploadedFiles.length === 0) return next();
 
   try {
     const processedFiles = [];
-
-    for (const file of req.files) {
+    for (const file of uploadedFiles) {
       if (file.mimetype.startsWith('image/')) {
         const processedPath = await processImage(file.path);
         processedFiles.push({
@@ -124,25 +105,18 @@ const processPortfolioUpload = async (req, res, next) => {
         });
       }
     }
-
     req.processedFiles = processedFiles;
-    next();
+    return next();
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// Clean up uploaded files
 const cleanUpFiles = (files) => {
   if (!files) return;
-
   files.forEach((file) => {
-    if (fs.existsSync(file.path)) {
-      fs.unlinkSync(file.path);
-    }
-    if (file.processed && fs.existsSync(file.processed)) {
-      fs.unlinkSync(file.processed);
-    }
+    if (file.path && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    if (file.processed && fs.existsSync(file.processed)) fs.unlinkSync(file.processed);
   });
 };
 

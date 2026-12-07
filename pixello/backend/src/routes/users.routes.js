@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { usersValidation } from '../utils/validation.js';
 import { validate } from '../middleware/validate.js';
-import { protect } from '../middleware/auth.js';
+import { protect, restrictTo } from '../middleware/auth.js';
 import { uploadSingle, handleUploadError } from '../middleware/upload.js';
 import {
   getProfile,
@@ -20,6 +20,6 @@ router.patch('/avatar', protect, uploadSingle, handleUploadError, updateAvatar);
 router.delete('/account', protect, deleteAccount);
 
 // Admin routes (would need role middleware for full admin access)
-router.get('/', protect, getAllUsers);
+router.get('/', protect, restrictTo('admin'), getAllUsers);
 
 export default router;

@@ -16,7 +16,7 @@ export const createReview = async (req, res, next) => {
     }
 
     // Check if user is the customer who made the booking
-    if (booking.customer_id !== userId) {
+    if (Number(booking.customer_id) !== Number(userId)) {
       return res.status(403).json({
         success: false,
         message: 'You can only review bookings you made.',
@@ -118,7 +118,7 @@ export const updateReview = async (req, res, next) => {
     }
 
     // Check if user owns the review
-    if (review.customer_id !== req.user.id) {
+    if (Number(review.customer_id) !== Number(req.user.id)) {
       return res.status(403).json({
         success: false,
         message: 'You can only update your own reviews.',
@@ -126,6 +126,12 @@ export const updateReview = async (req, res, next) => {
     }
 
     const updatedReview = await Review.update(req.params.id, req.body);
+    const ratingInfo = await Review.getAverageRating(review.professional_id);
+    await ProfessionalProfile.updateRating(
+      review.professional_id,
+      Number(ratingInfo.avg_rating) || 0,
+      ratingInfo.count
+    );
 
     res.json({
       success: true,
@@ -150,7 +156,7 @@ export const deleteReview = async (req, res, next) => {
     // Check if user owns the review or is admin
     const user = await User.findById(req.user.id);
 
-    if (review.customer_id !== req.user.id && user.role !== 'admin') {
+    if (Number(review.customer_id) !== Number(req.user.id) && user.role !== 'admin') {
       return res.status(403).json({
         success: false,
         message: 'You can only delete your own reviews.',

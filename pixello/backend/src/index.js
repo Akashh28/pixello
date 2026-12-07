@@ -16,10 +16,11 @@ import reportsRoutes from './routes/reports.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import teamRoutes from './routes/team.routes.js';
 import projectsRoutes from './routes/projects.routes.js';
-import { catchAsync, sendError } from './utils/errors.js';
+import availabilityRoutes from './routes/availability.routes.js';
 
 // Create Express app
 const app = express();
+app.disable('x-powered-by');
 
 // Setup server middleware
 setupServer(app);
@@ -42,6 +43,7 @@ app.use('/api/reports', reportsRoutes);
 // Team and Projects routes
 app.use('/api/team', teamRoutes);
 app.use('/api/projects', projectsRoutes);
+app.use('/api/availability', availabilityRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -62,48 +64,36 @@ app.all('*', (req, res, next) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error(err);
+  if (res.headersSent) return next(err);
 
-  // JWT errors
-  if (err.name === 'JsonWebTokenError') {
-    return res.status(401).json({
-      status: 'error',
-      message: 'Invalid token. Please log in again.',
-    });
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ status: 'error', message: 'Request body contains invalid JSON.' });
   }
 
-  // Cast error
-  if (err.name === 'CastError') {
-    return res.status(400).json({
-      status: 'error',
-      message: `${err.path} must be a valid ${err.kind}.`,
-    });
+  if (err.message === 'This origin is not allowed by the CORS policy.') {
+    return res.status(403).json({ status: 'error', message: 'Origin is not allowed.' });
   }
 
-  // Validation error from express-validator
-  if (err.array) {
-    return res.status(400).json({
-      status: 'error',
-      message: 'Validation failed',
-      errors: err.array(),
-    });
+  if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+    return res.status(401).json({ status: 'error', message: 'Invalid or expired token. Please log in again.' });
   }
 
-  // Mongoose duplicate key error (MySQL equivalent)
   if (err.code === 'ER_DUP_ENTRY') {
-    const field = err.sqlMessage.match(/'(\w+)'/)[1];
-    return res.status(400).json({
+    return res.status(409).json({
       status: 'error',
-      message: `${field} already exists.`,
+      message: 'A record with the same unique value already exists.',
     });
   }
 
-  // Default error
   const statusCode = err.statusCode || err.status || 500;
-  res.status(statusCode).json({
+  if (statusCode >= 500) console.error(err);
+
+  return res.status(statusCode).json({
     status: 'error',
-    message: err.message || 'An unexpected error occurred',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    message: statusCode >= 500 && config.nodeEnv === 'production'
+      ? 'An unexpected server error occurred.'
+      : (err.message || 'An unexpected error occurred'),
+    ...(config.nodeEnv === 'development' && { stack: err.stack }),
   });
 });
 
