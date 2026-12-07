@@ -32,7 +32,21 @@ export const getReports = async (req, res, next) => {
       queryOne("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'success' AND paid_at BETWEEN ? AND ?", [previousStart, start]),
       queryOne('SELECT COALESCE(AVG(rating), 0) AS average, COUNT(*) AS count FROM reviews WHERE is_hidden = 0'),
       query('SELECT rating, COUNT(*) AS count FROM reviews WHERE is_hidden = 0 GROUP BY rating'),
-      getTopServices(),
+      query(
+        `SELECT s.id, s.title AS name,
+                COUNT(DISTINCT b.id) AS bookings,
+                COALESCE(SUM(DISTINCT CASE WHEN pay.status = 'success' THEN pay.amount END), 0) AS revenue,
+                COALESCE(AVG(DISTINCT r.rating), 0) AS rating
+         FROM services s
+         LEFT JOIN bookings b ON b.service_id = s.id AND b.created_at BETWEEN ? AND ?
+         LEFT JOIN payments pay ON pay.booking_id = b.id
+         LEFT JOIN reviews r ON r.booking_id = b.id AND r.is_hidden = 0
+         WHERE s.is_active = 1
+         GROUP BY s.id, s.title
+         ORDER BY bookings DESC, revenue DESC
+         LIMIT 10`,
+        [start, end]
+      ),
     ]);
 
     const revenueGrowth = calculateGrowth(Number(currentRevenue?.total || 0), Number(previousRevenue?.total || 0));
