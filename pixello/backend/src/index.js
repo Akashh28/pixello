@@ -14,8 +14,6 @@ import messagesRoutes from './routes/messages.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
 import reportsRoutes from './routes/reports.routes.js';
 import adminRoutes from './routes/admin.routes.js';
-import teamRoutes from './routes/team.routes.js';
-import projectsRoutes from './routes/projects.routes.js';
 import availabilityRoutes from './routes/availability.routes.js';
 
 // Create Express app
@@ -40,9 +38,6 @@ app.use('/api/conversations', conversationsRoutes);
 app.use('/api/messages', messagesRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/reports', reportsRoutes);
-// Team and Projects routes
-app.use('/api/team', teamRoutes);
-app.use('/api/projects', projectsRoutes);
 app.use('/api/availability', availabilityRoutes);
 
 // Health check endpoint

@@ -14,7 +14,7 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   full_name     VARCHAR(120) NOT NULL,
   phone         VARCHAR(20),
-  role          ENUM('customer','professional','business','admin') NOT NULL,
+  role          ENUM('customer','professional','admin') NOT NULL,
   avatar_url    VARCHAR(255),
   is_active     TINYINT(1) NOT NULL DEFAULT 1,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -28,17 +28,6 @@ CREATE TABLE customer_profiles (
   city      VARCHAR(80),
   latitude  DECIMAL(9,6),
   longitude DECIMAL(9,6),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE business_profiles (
-  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id       INT UNSIGNED NOT NULL UNIQUE,
-  business_name VARCHAR(150) NOT NULL,
-  industry      VARCHAR(100),
-  website       VARCHAR(255),
-  gst_number    VARCHAR(20),
-  city          VARCHAR(80),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 

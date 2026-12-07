@@ -134,17 +134,6 @@ async function seedDatabase() {
     }
     console.log('   ✓ Professionals created');
 
-    // Create business user
-    const [businessResult] = await connection.execute(
-      'INSERT INTO users (email, password_hash, full_name, phone, role, is_active) VALUES (?, ?, ?, ?, ?, 1)',
-      ['business@example.com', userHashedPassword, 'Tech Solutions Pvt Ltd', '+919998887777', 'business']
-    );
-    const businessUserId = businessResult.insertId;
-    await connection.execute(
-      'INSERT INTO business_profiles (user_id, business_name, industry, city) VALUES (?, ?, ?, ?)',
-      [businessUserId, 'Tech Solutions Pvt Ltd', 'Technology', 'Hyderabad']
-    );
-    console.log('   ✓ Business user created');
 
     // Debug: verify professionalProfileIds
     console.log('   Profile IDs mapping:', professionalProfileIds);

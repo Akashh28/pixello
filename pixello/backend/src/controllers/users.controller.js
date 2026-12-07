@@ -1,4 +1,4 @@
-import { User, CustomerProfile, ProfessionalProfile, BusinessProfile } from '../models/index.js';
+import { User, CustomerProfile, ProfessionalProfile } from '../models/index.js';
 
 const getProfile = async (req, res, next) => {
   try {
@@ -17,8 +17,6 @@ const getProfile = async (req, res, next) => {
       profile = await CustomerProfile.findByUserId(user.id);
     } else if (user.role === 'professional') {
       profile = await ProfessionalProfile.findByUserId(user.id);
-    } else if (user.role === 'business') {
-      profile = await BusinessProfile.findByUserId(user.id);
     }
 
     res.status(200).json({

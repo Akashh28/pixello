@@ -40,7 +40,7 @@ const authMiddleware = async (req, res, next) => {
   // Re-read the account so deactivation and role changes take effect immediately.
   try {
     const user = await User.findById(userId);
-    if (!user || !user.is_active) {
+    if (!user || !user.is_active || user.role === 'business') {
       return res.status(401).json({ status: 'error', message: 'Your account is unavailable. Please log in again.' });
     }
     req.user = { id: user.id, role: user.role, email: user.email };
@@ -69,7 +69,7 @@ const optionalAuth = async (req, res, next) => {
   try {
     const decoded = await verifyToken(token, config.jwtSecret, tokenOptions);
     const user = await User.findById(Number(decoded.id));
-    if (user && user.is_active) {
+    if (user && user.is_active && user.role !== 'business') {
       req.user = { id: user.id, role: user.role, email: user.email };
     }
   } catch (error) {
