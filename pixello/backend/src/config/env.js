@@ -19,13 +19,17 @@ if (nodeEnv === 'production') {
     throw new Error(`Production requires strong secrets (at least 32 characters): ${missingSecrets.join(', ')}`);
   }
 
-  if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN.trim() === '*') {
+  if (process.env.JWT_SECRET === process.env.JWT_REFRESH_SECRET) {
+    throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different values.');
+  }
+
+  if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN.trim() === '*' || !process.env.CORS_ORIGIN.trim()) {
     throw new Error('Production requires CORS_ORIGIN to contain the frontend origin(s), not *.');
   }
 }
 
 export const config = {
-  port: process.env.PORT || 3001,
+  port: process.env.PORT || 5000,
   jwtSecret: process.env.JWT_SECRET || developmentJwtSecret,
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || developmentRefreshSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
