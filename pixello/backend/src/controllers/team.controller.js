@@ -2,42 +2,43 @@ import { User } from '../models/index.js';
 
 export const getTeamMembers = async (req, res, next) => {
   try {
-    const teamMembers = await User.findAll({ role: 'business' });
+    // The current schema does not yet contain a team-membership table.
+    // Return only the authenticated business owner; never expose other businesses.
+    const user = await User.findById(req.user.id);
+    if (!user || user.role !== 'business') {
+      return res.status(404).json({ success: false, message: 'Business account not found.' });
+    }
 
-    res.json({
-      success: true,
-      data: { members: teamMembers },
-    });
+    const owner = {
+      id: user.id,
+      full_name: user.full_name,
+      email: user.email,
+      avatar_url: user.avatar_url,
+      role: 'admin',
+      created_at: user.created_at,
+      is_owner: true,
+    };
+
+    return res.json({ success: true, data: { members: [owner] } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
 export const deleteTeamMember = async (req, res, next) => {
   try {
-    const { memberId } = req.params;
-    const user = await User.findById(memberId);
-
-    if (!user) {
-      return res.status(404).json({
+    if (Number(req.params.memberId) === Number(req.user.id)) {
+      return res.status(400).json({
         success: false,
-        message: 'Team member not found',
+        message: 'The business owner cannot be removed from the team.',
       });
     }
 
-    if (user.role !== 'business') {
-      return res.status(403).json({
-        success: false,
-        message: 'Only business users can be removed from the team',
-      });
-    }
-
-    await User.delete(memberId);
-    res.json({
-      success: true,
-      message: 'Team member removed',
+    return res.status(404).json({
+      success: false,
+      message: 'Team membership is not available until invitations are enabled.',
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
