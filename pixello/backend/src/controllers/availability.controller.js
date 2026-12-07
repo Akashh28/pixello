@@ -3,6 +3,7 @@ import { Availability, ProfessionalProfile } from '../models/index.js';
 const isValidDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
 const isValidTime = (value) => /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(String(value || ''));
 const today = () => new Date().toISOString().slice(0, 10);
+const normalizeTime = (value) => value.length === 5 ? value + ':00' : value;
 
 const validateSlot = (data) => {
   if (!isValidDate(data.available_date)) return 'Choose a valid date in YYYY-MM-DD format.';
@@ -55,12 +56,15 @@ export const createAvailability = async (req, res, next) => {
 
     const slot = {
       available_date: req.body.available_date,
-      start_time: req.body.start_time || '09:00:00',
-      end_time: req.body.end_time || '18:00:00',
+      start_time: normalizeTime(req.body.start_time || '09:00:00'),
+      end_time: normalizeTime(req.body.end_time || '18:00:00'),
       is_available: req.body.is_available !== false,
     };
     const validationError = validateSlot(slot);
     if (validationError) return res.status(400).json({ status: 'error', message: validationError });
+    if (req.body.is_available !== undefined && typeof req.body.is_available !== 'boolean') {
+      return res.status(400).json({ status: 'error', message: 'is_available must be true or false.' });
+    }
 
     if (await Availability.hasOverlap(profile.id, slot.available_date, slot.start_time, slot.end_time)) {
       return res.status(409).json({ status: 'error', message: 'This time overlaps another availability entry.' });
@@ -87,17 +91,23 @@ export const updateAvailability = async (req, res, next) => {
 
     const updatedSlot = {
       available_date: req.body.available_date ?? existing.available_date,
-      start_time: req.body.start_time ?? existing.start_time,
-      end_time: req.body.end_time ?? existing.end_time,
+      start_time: normalizeTime(req.body.start_time ?? existing.start_time),
+      end_time: normalizeTime(req.body.end_time ?? existing.end_time),
     };
     const validationError = validateSlot(updatedSlot);
     if (validationError) return res.status(400).json({ status: 'error', message: validationError });
+    if (req.body.is_available !== undefined && typeof req.body.is_available !== 'boolean') {
+      return res.status(400).json({ status: 'error', message: 'is_available must be true or false.' });
+    }
 
     if (await Availability.hasOverlap(profile.id, updatedSlot.available_date, updatedSlot.start_time, updatedSlot.end_time, existing.id)) {
       return res.status(409).json({ status: 'error', message: 'This time overlaps another availability entry.' });
     }
 
-    const availability = await Availability.update(existing.id, req.body);
+    const updateData = { ...req.body };
+    if (updateData.start_time !== undefined) updateData.start_time = normalizeTime(updateData.start_time);
+    if (updateData.end_time !== undefined) updateData.end_time = normalizeTime(updateData.end_time);
+    const availability = await Availability.update(existing.id, updateData);
     return res.json({ status: 'success', data: { availability } });
   } catch (error) {
     return next(error);
