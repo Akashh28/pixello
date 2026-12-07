@@ -25,12 +25,6 @@ const statCards = {
     { label: 'Earnings', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalEarnings', isCurrency: true },
     { label: 'Rating', icon: Star, color: 'bg-amber-500', countKey: 'rating', isRating: true },
   ],
-  business: [
-    { label: 'Team Members', icon: Users, color: 'bg-blue-500', countKey: 'teamMembers' },
-    { label: 'Active Projects', icon: Calendar, color: 'bg-purple-500', countKey: 'activeProjects' },
-    { label: 'Total Spend', icon: DollarSign, color: 'bg-emerald-500', countKey: 'totalSpend', isCurrency: true },
-    { label: 'Completed', icon: CheckCircle, color: 'bg-amber-500', countKey: 'completedProjects' },
-  ],
   admin: [
     { label: 'Total Users', icon: Users, color: 'bg-blue-500', countKey: 'totalUsers' },
     { label: 'Professionals', icon: Camera, color: 'bg-purple-500', countKey: 'totalProfessionals' },
@@ -52,12 +46,6 @@ const quickActions = {
     { label: 'View Bookings', href: '/bookings', icon: Calendar, variant: 'secondary' },
     { label: 'Messages', href: '/messages', icon: MessageSquare, variant: 'secondary' },
     { label: 'Profile Settings', href: '/dashboard/profile', icon: Settings, variant: 'secondary' },
-  ],
-  business: [
-    { label: 'Create Project', href: '/dashboard/projects/new', icon: Plus, variant: 'primary' },
-    { label: 'Manage Team', href: '/dashboard/team', icon: Users, variant: 'secondary' },
-    { label: 'View Projects', href: '/dashboard/projects', icon: FileText, variant: 'secondary' },
-    { label: 'Billing', href: '/dashboard/billing', icon: DollarSign, variant: 'secondary' },
   ],
   admin: [
     { label: 'User Management', href: '/admin/users', icon: Users, variant: 'primary' },
@@ -154,17 +142,6 @@ export default function Dashboard() {
       fields++;
     }
 
-    if (role === 'business') {
-      if (profile?.business_name) { completed++; } else { missing.push('business_name'); }
-      fields++;
-
-      if (profile?.industry) { completed++; } else { missing.push('industry'); }
-      fields++;
-
-      if (profile?.city) { completed++; } else { missing.push('city'); }
-      fields++;
-    }
-
     if (role === 'customer') {
       if (profile?.city) { completed++; } else { missing.push('city'); }
       fields++;
@@ -198,14 +175,6 @@ export default function Dashboard() {
         pendingBookings: 0,
         totalEarnings: 0,
         rating: 0
-      };
-    }
-    if (user?.role === 'business') {
-      return {
-        teamMembers: 0,
-        activeProjects: 0,
-        totalSpend: 0,
-        completedProjects: 0
       };
     }
     return {};
@@ -252,15 +221,13 @@ export default function Dashboard() {
                 <p className="text-muted mt-1">
                   {role === 'customer' && 'Manage your bookings and discover creative professionals'}
                   {role === 'professional' && 'Track your bookings, earnings, and grow your business'}
-                  {role === 'business' && 'Manage your team, projects, and creative workflow'}
                   {role === 'admin' && 'Platform administration and analytics'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                   role === 'admin' ? 'bg-red-100 text-red-800' :
-                  role === 'business' ? 'bg-purple-100 text-purple-800' :
-                  role === 'professional' ? 'bg-blue-100 text-blue-800' :
+                      role === 'professional' ? 'bg-blue-100 text-blue-800' :
                   'bg-emerald-100 text-emerald-800'
                 }`}>
                   {role.charAt(0).toUpperCase() + role.slice(1)}
@@ -493,7 +460,6 @@ export default function Dashboard() {
                 <p className="text-sm text-muted">
                   {role === 'customer' && 'Book professionals with clear requirements for faster responses'}
                   {role === 'professional' && 'Keep your portfolio updated to attract more bookings'}
-                  {role === 'business' && 'Invite team members to collaborate on projects seamlessly'}
                   {role === 'admin' && 'Monitor platform health and verify professionals regularly'}
                 </p>
               </div>
