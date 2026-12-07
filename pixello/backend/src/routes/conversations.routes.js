@@ -1,101 +1,101 @@
 import { Router } from 'express';
-import { body, query } from 'express-validator';
+import { body } from 'express-validator';
 import { protect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { Conversations, Messages } from '../models/index.js';
+import { Conversations, Messages, User } from '../models/index.js';
 
 const router = Router();
-
 router.use(protect);
 
-// Get all conversations for current user
+const requireConversationMember = async (req, res, next) => {
+  try {
+    const conversationId = Number(req.params.conversationId);
+    if (!Number.isSafeInteger(conversationId) || conversationId <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid conversation ID.' });
+    }
+    const conversation = await Conversations.findById(conversationId);
+    if (!conversation) {
+      return res.status(404).json({ success: false, message: 'Conversation not found.' });
+    }
+    const userId = Number(req.user.id);
+    if (Number(conversation.user_a_id) !== userId && Number(conversation.user_b_id) !== userId) {
+      return res.status(403).json({ success: false, message: 'You are not a member of this conversation.' });
+    }
+    req.conversation = conversation;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+
 router.get('/', async (req, res, next) => {
   try {
     const conversations = await Conversations.findByUser(req.user.id);
-
-    // Get unread counts for each conversation
     const conversationsWithUnread = await Promise.all(
-      conversations.map(async (conv) => {
-        const unreadCount = await Messages.getUnreadCount(conv.id, req.user.id);
-        return { ...conv, unread_count: unreadCount };
-      })
+      conversations.map(async (conv) => ({
+        ...conv,
+        unread_count: await Messages.getUnreadCount(conv.id, req.user.id),
+      }))
     );
-
-    res.json({
-      success: true,
-      data: { conversations: conversationsWithUnread },
-    });
+    return res.json({ success: true, data: { conversations: conversationsWithUnread } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
-// Get or create conversation with another user
 router.get('/:userId', async (req, res, next) => {
   try {
-    const conversation = await Conversations.findOrCreate(req.user.id, parseInt(req.params.userId));
-    res.json({
-      success: true,
-      data: { conversation },
-    });
+    const otherUserId = Number(req.params.userId);
+    if (!Number.isSafeInteger(otherUserId) || otherUserId <= 0 || otherUserId === Number(req.user.id)) {
+      return res.status(400).json({ success: false, message: 'Choose a different valid user.' });
+    }
+    const otherUser = await User.findById(otherUserId);
+    if (!otherUser || !otherUser.is_active) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    const conversation = await Conversations.findOrCreate(req.user.id, otherUserId);
+    return res.json({ success: true, data: { conversation } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
-// Get messages for a conversation
-router.get('/:conversationId/messages', async (req, res, next) => {
+router.get('/:conversationId/messages', requireConversationMember, async (req, res, next) => {
   try {
-    const messages = await Messages.findByConversationId(
-      parseInt(req.params.conversationId),
-      parseInt(req.query.limit) || 50,
-      0
-    );
-
-    // Mark as read
-    await Messages.markConversationAsRead(req.params.conversationId, req.user.id);
-
-    res.json({
-      success: true,
-      data: { messages },
-    });
+    const requestedLimit = Number.parseInt(req.query.limit, 10) || 50;
+    const limit = Math.min(Math.max(requestedLimit, 1), 100);
+    const messages = await Messages.findByConversationId(req.conversation.id, limit, 0);
+    await Messages.markConversationAsRead(req.conversation.id, req.user.id);
+    return res.json({ success: true, data: { messages } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
-// Send message
 const messageValidator = [
-  body('content').trim().notEmpty().withMessage('Message content is required'),
+  body('content').trim().notEmpty().withMessage('Message content is required')
+    .isLength({ max: 5000 }).withMessage('Message must be 5000 characters or fewer'),
 ];
 
-router.post('/:conversationId/messages', messageValidator, validate, async (req, res, next) => {
+router.post('/:conversationId/messages', requireConversationMember, messageValidator, validate, async (req, res, next) => {
   try {
     const message = await Messages.create({
-      conversation_id: parseInt(req.params.conversationId),
+      conversation_id: req.conversation.id,
       sender_id: req.user.id,
       body: req.body.content,
     });
-
-    res.status(201).json({
-      success: true,
-      data: { message },
-    });
+    return res.status(201).json({ success: true, data: { message } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
-// Mark conversation as read
-router.post('/:conversationId/read', async (req, res, next) => {
+router.post('/:conversationId/read', requireConversationMember, async (req, res, next) => {
   try {
-    await Messages.markConversationAsRead(req.params.conversationId, req.user.id);
-    res.json({
-      success: true,
-      message: 'Messages marked as read',
-    });
+    await Messages.markConversationAsRead(req.conversation.id, req.user.id);
+    return res.json({ success: true, message: 'Messages marked as read' });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
