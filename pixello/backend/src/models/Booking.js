@@ -26,62 +26,52 @@ class Booking {
     const connection = await getConnection();
     try {
       await connection.beginTransaction();
-
-      // Lock the professional's bookings for that date
-      const conflictSql = `
-        SELECT id FROM bookings
-        WHERE professional_id = ?
-        AND booking_date = ?
-        AND status IN ('pending', 'accepted', 'confirmed', 'in_progress')
-        FOR UPDATE
-      `;
-      const existingBookings = await connection.query(conflictSql, [
-        bookingData.professional_id,
-        bookingData.booking_date,
-      ]);
-
-      if (existingBookings[0].length > 0) {
-        // Check for time overlap
-        for (const existing of existingBookings[0]) {
-          const checkSql = `
-            SELECT 1 FROM bookings
-            WHERE id = ?
-            AND (
-              (start_time < ? AND end_time > ?) OR
-              (start_time > ? AND start_time < ?) OR
-              (end_time > ? AND end_time < ?)
-            )
-          `;
+      // Serialize booking attempts for this professional, even when no booking exists yet.
+      const [professionalRows] = await connection.query(
+        'SELECT id FROM professional_profiles WHERE id = ? FOR UPDATE',
+        [bookingData.professional_id]
+      );
+      if (!professionalRows.length) {
+        const error = new Error('Professional not found.');
+        error.statusCode = 404;
+        throw error;
+      }
+      const [existingBookings] = await connection.query(
+        "SELECT id, booking_type, start_time, end_time FROM bookings WHERE professional_id = ? AND booking_date = ? AND status IN ('pending','accepted','confirmed','in_progress') FOR UPDATE",
+        [bookingData.professional_id, bookingData.booking_date]
+      );
+      for (const existing of existingBookings) {
+        if (bookingData.booking_type !== 'hourly' || existing.booking_type !== 'hourly') {
+          const error = new Error('This professional already has a booking on the selected date.');
+          error.statusCode = 409;
+          throw error;
+        }
+        const [overlapRows] = await connection.query(
+          'SELECT 1 AS overlap_found WHERE CAST(? AS TIME) < CAST(? AS TIME) AND CAST(? AS TIME) > CAST(? AS TIME)',
+          [bookingData.start_time, existing.end_time, bookingData.end_time, existing.start_time]
+        );
+        if (overlapRows.length) {
+          const error = new Error('The selected time overlaps with an existing booking.');
+          error.statusCode = 409;
+          throw error;
         }
       }
-
-      // Create the booking
-      const result = await connection.execute(
-        `INSERT INTO bookings
-        (customer_id, professional_id, service_id, booking_type, booking_date, start_time, end_time, location, notes, total_amount)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          bookingData.customer_id,
-          bookingData.professional_id,
-          bookingData.service_id,
-          bookingData.booking_type,
-          bookingData.booking_date,
-          bookingData.start_time || null,
-          bookingData.end_time || null,
-          bookingData.location || null,
-          bookingData.notes || null,
-          bookingData.total_amount,
-        ]
+      const [result] = await connection.execute(
+        'INSERT INTO bookings (customer_id, professional_id, service_id, booking_type, booking_date, start_time, end_time, location, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [bookingData.customer_id, bookingData.professional_id, bookingData.service_id, bookingData.booking_type, bookingData.booking_date, bookingData.start_time || null, bookingData.end_time || null, bookingData.location || null, bookingData.notes || null, bookingData.total_amount]
       );
-
       await connection.commit();
-      return result[0].insertId;
+      return result.insertId;
     } catch (error) {
       await connection.rollback();
       throw error;
     } finally {
       connection.release();
     }
+  }
+
+  static async findAll({ limit = 50, offset = 0 } = {}) {
+    return await query('SELECT * FROM bookings ORDER BY created_at DESC LIMIT ? OFFSET ?', [limit, offset]);
   }
 
   static async findByProfessionalsId(professionalId) {
