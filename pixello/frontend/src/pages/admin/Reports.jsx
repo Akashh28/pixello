@@ -318,11 +318,11 @@ export default function AdminReports() {
                     />
 
                     <p className="text-2xl font-bold mb-1">
-                      {formatCurrency(reportData?.growth?.revenue || 0)}
+                      {Number(reportData?.growth?.revenue || 0).toFixed(1)}%
                     </p>
 
                     <p className="text-sm text-muted">
-                      Revenue
+                      Revenue Growth
                     </p>
                   </div>
                 </div>
