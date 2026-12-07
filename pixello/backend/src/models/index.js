@@ -4,6 +4,7 @@ import { User } from './User.js';
 import { CustomerProfile } from './CustomerProfile.js';
 import { ProfessionalProfile } from './ProfessionalProfile.js';
 import { BusinessProfile } from './BusinessProfile.js';
+import { BusinessProject } from './BusinessProject.js';
 import { Category } from './Category.js';
 import { Service } from './Service.js';
 import { Portfolio } from './Portfolio.js';
@@ -24,6 +25,7 @@ export {
   CustomerProfile,
   ProfessionalProfile,
   BusinessProfile,
+  BusinessProject,
   Category,
   Service,
   Portfolio,
@@ -44,6 +46,7 @@ export const Users = User;
 export const CustomerProfiles = CustomerProfile;
 export const ProfessionalProfiles = ProfessionalProfile;
 export const BusinessProfiles = BusinessProfile;
+export const BusinessProjects = BusinessProject;
 export const Categories = Category;
 export const Services = Service;
 export const Portfolios = Portfolio;
