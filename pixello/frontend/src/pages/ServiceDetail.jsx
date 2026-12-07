@@ -30,7 +30,7 @@ const getServicePriceInfo = (service) => {
     return { price: service.hourly_price, type: 'hourly', label: 'Per Hour' };
   }
   if (service.day_price !== null && service.day_price !== undefined) {
-    return { price: service.day_price, type: 'daily', label: 'Per Day' };
+    return { price: service.day_price, type: 'full_day', label: 'Per Day' };
   }
   if (service.project_price !== null && service.project_price !== undefined) {
     return { price: service.project_price, type: 'project', label: 'Per Project' };
@@ -57,6 +57,7 @@ export default function ServiceDetail() {
   const [bookingData, setBookingData] = useState({
     booking_date: '',
     start_time: '',
+    end_time: '',
     booking_type: 'hourly',
     notes: '',
   });
@@ -94,24 +95,23 @@ export default function ServiceDetail() {
       return;
     }
 
-    if (!bookingData.booking_date || !bookingData.start_time) {
-      notify('Please select a date and time', 'error');
+    if (!bookingData.booking_date || (bookingData.booking_type === 'hourly' && (!bookingData.start_time || !bookingData.end_time))) {
+      notify(bookingData.booking_type === 'hourly' ? 'Please select a date, start time, and end time' : 'Please select a date', 'error');
       return;
     }
 
     setBookingLoading(true);
     try {
       await api.post('/bookings', {
-        professional_id: professional.id,
         service_id: service.id,
         booking_date: bookingData.booking_date,
-        start_time: bookingData.start_time,
         booking_type: bookingData.booking_type,
+        ...(bookingData.booking_type === 'hourly' ? { start_time: bookingData.start_time, end_time: bookingData.end_time } : {}),
         notes: bookingData.notes,
       });
       notify('Booking request sent successfully!', 'success');
       setShowBookingModal(false);
-      setBookingData({ booking_date: '', start_time: '', booking_type: service.pricing_type || 'hourly', notes: '' });
+      setBookingData({ booking_date: '', start_time: '', end_time: '', booking_type: getServicePriceInfo(service).type, notes: '' });
       navigate('/bookings');
     } catch (error) {
       const message = error.response?.data?.message || 'Failed to create booking';
@@ -127,6 +127,10 @@ export default function ServiceDetail() {
 
   const handleTimeChange = (e) => {
     setBookingData(prev => ({ ...prev, start_time: e.target.value }));
+  };
+
+  const handleEndTimeChange = (e) => {
+    setBookingData(prev => ({ ...prev, end_time: e.target.value }));
   };
 
   const handleNotesChange = (e) => {
@@ -538,26 +542,25 @@ export default function ServiceDetail() {
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="start_time" className="block text-sm font-medium mb-1.5">
-                    Start Time <span className="text-accent">*</span>
-                  </label>
-                  <input
-                    id="start_time"
-                    type="time"
-                    value={bookingData.start_time}
-                    onChange={handleTimeChange}
-                    className="w-full rounded-xl border border-line bg-card px-4 py-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-                    required
-                  />
-                </div>
+                {bookingData.booking_type === 'hourly' && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="start_time" className="block text-sm font-medium mb-1.5">Start Time <span className="text-accent">*</span></label>
+                      <input id="start_time" type="time" value={bookingData.start_time} onChange={handleTimeChange} className="w-full rounded-xl border border-line bg-card px-4 py-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20" required />
+                    </div>
+                    <div>
+                      <label htmlFor="end_time" className="block text-sm font-medium mb-1.5">End Time <span className="text-accent">*</span></label>
+                      <input id="end_time" type="time" value={bookingData.end_time} onChange={handleEndTimeChange} min={bookingData.start_time || undefined} className="w-full rounded-xl border border-line bg-card px-4 py-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20" required />
+                    </div>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium mb-1.5">
                     Booking Type <span className="text-accent">*</span>
                   </label>
                   <div className="grid grid-cols-3 gap-2">
-                    {['hourly', 'daily', 'project'].map((type) => (
+                    {[['hourly', service.hourly_price], ['full_day', service.day_price], ['project', service.project_price]].filter(([, price]) => price !== null && price !== undefined).map(([type]) => (
                       <button
                         key={type}
                         type="button"
@@ -568,7 +571,7 @@ export default function ServiceDetail() {
                             : 'border-line hover:border-accent/50 text-muted'
                         }`}
                       >
-                        {type.charAt(0).toUpperCase() + type.slice(1)}
+                        {type === 'full_day' ? 'Daily' : type.charAt(0).toUpperCase() + type.slice(1)}
                       </button>
                     ))}
                   </div>
