@@ -80,7 +80,7 @@ Conversation message endpoints verify that the current user belongs to the conve
 - `PATCH /projects/:id`
 - `DELETE /projects/:id`
 
-These routes require an authenticated business account and enforce ownership through its business profile. Team invitation endpoints are not enabled yet.
+These routes require an authenticated business account and enforce ownership through its business profile. `GET /team` currently returns the authenticated business owner only. Team invitations and member management are not enabled yet.
 
 ## Admin
 Admin-only endpoints are grouped under `/admin`:
