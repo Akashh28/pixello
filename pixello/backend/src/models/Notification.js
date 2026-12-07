@@ -23,6 +23,7 @@ class Notification {
       accepted: { title: 'Booking Accepted', body: 'Your booking has been accepted.' },
       rejected: { title: 'Booking Rejected', body: 'Your booking has been rejected.' },
       confirmed: { title: 'Booking Confirmed', body: 'Your booking is now confirmed.' },
+      in_progress: { title: 'Work started', body: 'The professional has started working on your booking.' },
       completed: { title: 'Booking Completed', body: 'Your booking has been completed.' },
       cancelled: { title: 'Booking Cancelled', body: 'Your booking has been cancelled.' },
     };
