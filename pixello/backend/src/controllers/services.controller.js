@@ -32,9 +32,17 @@ export const getServiceById = async (req, res, next) => {
       });
     }
 
-    res.json({
+    const professional = await ProfessionalProfile.findById(Number(service.professional_id));
+    return res.json({
       success: true,
-      data: { service },
+      data: {
+        service: {
+          ...service,
+          category: professional?.category_name || '',
+          cover_image_url: professional?.cover_image_url || null,
+        },
+        professional,
+      },
     });
   } catch (error) {
     next(error);
