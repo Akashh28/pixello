@@ -83,7 +83,15 @@ export const getProfessionals = async (req, res, next) => {
 
 export const getProfessionalById = async (req, res, next) => {
   try {
-    const professional = await ProfessionalProfile.findById(req.params.id);
+    const professionalId = parseInt(req.params.id, 10);
+    if (isNaN(professionalId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid professional ID',
+      });
+    }
+
+    const professional = await ProfessionalProfile.findById(professionalId);
 
     if (!professional) {
       return res.status(404).json({
@@ -230,7 +238,15 @@ export const addService = async (req, res, next) => {
 
 export const getServicesByProfessional = async (req, res, next) => {
   try {
-    const professional = await ProfessionalProfile.findById(req.params.professionalId);
+    const professionalId = parseInt(req.params.id, 10);
+    if (isNaN(professionalId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid professional ID',
+      });
+    }
+
+    const professional = await ProfessionalProfile.findById(professionalId);
 
     if (!professional) {
       return res.status(404).json({
@@ -279,7 +295,15 @@ export const getVerificationStatus = async (req, res, next) => {
 
 export const getPortfolioByProfessional = async (req, res, next) => {
   try {
-    const professional = await ProfessionalProfile.findById(req.params.id);
+    const professionalId = parseInt(req.params.id, 10);
+    if (isNaN(professionalId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid professional ID',
+      });
+    }
+
+    const professional = await ProfessionalProfile.findById(professionalId);
 
     if (!professional) {
       return res.status(404).json({
@@ -301,7 +325,15 @@ export const getPortfolioByProfessional = async (req, res, next) => {
 
 export const getReviewsByProfessional = async (req, res, next) => {
   try {
-    const professional = await ProfessionalProfile.findById(req.params.id);
+    const professionalId = parseInt(req.params.id, 10);
+    if (isNaN(professionalId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid professional ID',
+      });
+    }
+
+    const professional = await ProfessionalProfile.findById(professionalId);
 
     if (!professional) {
       return res.status(404).json({

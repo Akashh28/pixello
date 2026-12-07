@@ -33,10 +33,16 @@ class ProfessionalProfile {
   }
 
   static async findById(id) {
+    // Validate that id is a number
+    if (typeof id !== 'number' || isNaN(id)) {
+      throw new Error('Invalid professional ID');
+    }
+
     const sql = `
-      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      SELECT pp.*, u.full_name as name, u.avatar_url, c.name as category_name, c.slug as category_slug
       FROM professional_profiles pp
-      JOIN categories c ON pp.category_id = c.id
+      JOIN users u ON pp.user_id = u.id
+      LEFT JOIN categories c ON pp.category_id = c.id
       WHERE pp.id = ?
     `;
     return await queryOne(sql, [id]);
@@ -44,10 +50,11 @@ class ProfessionalProfile {
 
   static async findAll({ category_slug, city, min_price, max_price, limit = 12, offset = 0 } = {}) {
     let sql = `
-      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      SELECT pp.*, u.full_name as name, u.avatar_url, c.name as category_name, c.slug as category_slug
       FROM professional_profiles pp
-      JOIN categories c ON pp.category_id = c.id
-      WHERE pp.is_verified = 1
+      JOIN users u ON pp.user_id = u.id
+      LEFT JOIN categories c ON pp.category_id = c.id
+      WHERE 1=1
     `;
     const conditions = [];
     const values = [];
@@ -83,8 +90,8 @@ class ProfessionalProfile {
     let sql = `
       SELECT COUNT(*) as count
       FROM professional_profiles pp
-      JOIN categories c ON pp.category_id = c.id
-      WHERE pp.is_verified = 1
+      LEFT JOIN categories c ON pp.category_id = c.id
+      WHERE 1=1
     `;
     const conditions = [];
     const values = [];
@@ -165,10 +172,11 @@ class ProfessionalProfile {
 
   static async search({ category_id, city, min_price, max_price, rating_min, limit = 50, offset = 0 } = {}) {
     let sql = `
-      SELECT pp.*, c.name as category_name, c.slug as category_slug
+      SELECT pp.*, u.full_name as name, u.avatar_url, c.name as category_name, c.slug as category_slug
       FROM professional_profiles pp
-      JOIN categories c ON pp.category_id = c.id
-      WHERE pp.is_verified = 1
+      JOIN users u ON pp.user_id = u.id
+      LEFT JOIN categories c ON pp.category_id = c.id
+      WHERE 1=1
     `;
     const conditions = [];
     const values = [];

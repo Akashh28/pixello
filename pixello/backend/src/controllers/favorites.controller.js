@@ -30,16 +30,18 @@ export const getFavorites = async (req, res, next) => {
     const userId = req.user.id;
     const { professionalId } = req.query;
 
-    const favourites = await Favourite.find({
+    const favourites = await Favourite.findByUser(
       userId,
-      professionalId: professionalId ? parseInt(professionalId) : null,
-      limit: parseInt(req.query.limit) || 50,
-      offset: parseInt(req.query.offset) || 0,
-    });
+      parseInt(req.query.limit) || 50,
+      parseInt(req.query.offset) || 0
+    );
+    const filtered = professionalId
+      ? favourites.filter((f) => String(f.professional_id) === String(professionalId))
+      : favourites;
 
     res.json({
       success: true,
-      data: favourites,
+      data: { favorites: filtered },
     });
   } catch (error) {
     next(error);
