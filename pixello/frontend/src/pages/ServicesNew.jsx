@@ -1,7 +1,8 @@
+
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Save, Loader2, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Plus, Loader2, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -11,37 +12,78 @@ export default function ServicesNew() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { notify } = useToast();
+
   const [loading, setLoading] = useState(false);
+
   const [form, setForm] = useState({
     title: '',
     description: '',
     hourly_price: '',
     day_price: '',
     project_price: '',
-    duration_hours: '',
-    tags: '',
   });
 
   useEffect(() => {
-    if (!user || user.role !== 'professional') {
-      navigate('/dashboard');
+    if (user && user.role !== 'professional') {
+      navigate('/dashboard', { replace: true });
     }
-  }, [user]);
+  }, [user, navigate]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+
+    if (!form.title.trim()) {
+      notify('Please enter a service title.', 'error');
+      return;
+    }
+
+    if (!form.description.trim()) {
+      notify('Please enter a service description.', 'error');
+      return;
+    }
+
+    const prices = [
+      form.hourly_price,
+      form.day_price,
+      form.project_price,
+    ];
+
+    if (!prices.some((price) => price !== '' && Number(price) > 0)) {
+      notify('Please enter at least one valid price.', 'error');
+      return;
+    }
+
+    const payload = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      hourly_price: form.hourly_price === '' ? null : Number(form.hourly_price),
+      day_price: form.day_price === '' ? null : Number(form.day_price),
+      project_price: form.project_price === '' ? null : Number(form.project_price),
+    };
+
     try {
-      await api.post('/services', form);
+      setLoading(true);
+
+      await api.post('/services', payload);
+
       notify('Service created successfully!', 'success');
       navigate('/dashboard/services');
     } catch (error) {
-      notify('Failed to create service', 'error');
+      console.error('Create service error:', error.response?.data || error);
+
+      notify(
+        error.response?.data?.message || 'Failed to create service.',
+        'error'
+      );
     } finally {
       setLoading(false);
     }
@@ -56,152 +98,99 @@ export default function ServicesNew() {
   }
 
   return (
-    <div className="pt-28 min-h-screen">
+    <div className="min-h-screen pt-28">
       <section className="container-x py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-4xl mx-auto"
+          className="mx-auto max-w-4xl"
         >
           <SectionHeader title="Create New Service" />
 
-          <form onSubmit={handleSubmit} className="glass rounded-2xl border border-line p-6">
+          <form
+            onSubmit={handleSubmit}
+            className="glass rounded-2xl border border-line p-6"
+          >
             <div className="space-y-6">
-              {/* Title */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-              >
-                <label className="block text-sm font-medium mb-2">Service Title</label>
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Service Title
+                </label>
+
                 <input
                   type="text"
                   name="title"
                   value={form.title}
                   onChange={handleInputChange}
-                  placeholder="e.g., Logo Design, Web Development"
-                  className="input"
+                  placeholder="e.g. Logo Design, Photography"
+                  className="input w-full"
+                  maxLength={150}
                   required
                 />
-              </motion.div>
+              </div>
 
-              {/* Description */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <label className="block text-sm font-medium mb-2">Description</label>
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Description
+                </label>
+
                 <textarea
                   name="description"
                   value={form.description}
                   onChange={handleInputChange}
                   placeholder="Describe your service in detail..."
                   rows={4}
-                  className="input resize-y"
+                  className="input w-full resize-y"
                   required
                 />
-              </motion.div>
+              </div>
 
-              {/* Pricing - at least one required */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="grid grid-cols-1 md:grid-cols-3 gap-4"
-              >
-                <div>
-                  <label className="block text-sm font-medium mb-2">Hourly Price (₹)</label>
-                  <input
-                    type="number"
-                    name="hourly_price"
-                    value={form.hourly_price}
-                    onChange={handleInputChange}
-                    placeholder="e.g., 2500"
-                    min="0"
-                    step="50"
-                    className="input"
-                  />
+              <div>
+                <label className="mb-3 block text-sm font-medium">
+                  Pricing (₹)
+                </label>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {[
+                    { name: 'hourly_price', label: 'Hourly Price' },
+                    { name: 'day_price', label: 'Daily Price' },
+                    { name: 'project_price', label: 'Project Price' },
+                  ].map((price) => (
+                    <div key={price.name}>
+                      <label className="mb-2 block text-sm text-muted">
+                        {price.label}
+                      </label>
+
+                      <input
+                        type="number"
+                        name={price.name}
+                        value={form[price.name]}
+                        onChange={handleInputChange}
+                        placeholder="Enter amount"
+                        min="0.01"
+                        step="0.01"
+                        className="input w-full"
+                      />
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Daily Price (₹)</label>
-                  <input
-                    type="number"
-                    name="day_price"
-                    value={form.day_price}
-                    onChange={handleInputChange}
-                    placeholder="e.g., 15000"
-                    min="0"
-                    step="50"
-                    className="input"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Project Price (₹)</label>
-                  <input
-                    type="number"
-                    name="project_price"
-                    value={form.project_price}
-                    onChange={handleInputChange}
-                    placeholder="e.g., 50000"
-                    min="0"
-                    step="50"
-                    className="input"
-                  />
-                </div>
-              </motion.div>
 
-              {/* Duration */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35 }}
-              >
-                <label className="block text-sm font-medium mb-2">Duration (hours) - required for hourly pricing</label>
-                <input
-                  type="number"
-                  name="duration_hours"
-                  value={form.duration_hours}
-                  onChange={handleInputChange}
-                  placeholder="e.g., 24"
-                  min="0.5"
-                  step="0.5"
-                  className="input"
-                />
-              </motion.div>
+                <p className="mt-2 text-xs text-muted">
+                  Enter at least one pricing option.
+                </p>
+              </div>
 
-              {/* Tags */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 }}
-              >
-                <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
-                <input
-                  type="text"
-                  name="tags"
-                  value={form.tags}
-                  onChange={handleInputChange}
-                  placeholder="logo, branding, identity"
-                  className="input"
-                />
-              </motion.div>
-
-              {/* Actions */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-                className="flex gap-3 pt-4"
-              >
+              <div className="flex flex-wrap gap-3 border-t border-line pt-5">
                 <button
                   type="button"
                   onClick={handleCancel}
+                  disabled={loading}
                   className="btn-ghost"
                 >
-                  <X size={20} className="mr-2" />
+                  <X size={18} className="mr-2" />
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   disabled={loading}
@@ -209,17 +198,17 @@ export default function ServicesNew() {
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={20} className="mr-2 animate-spin" />
+                      <Loader2 size={18} className="mr-2 animate-spin" />
                       Creating...
                     </>
                   ) : (
                     <>
-                      <Plus size={20} className="mr-2" />
+                      <Plus size={18} className="mr-2" />
                       Create Service
                     </>
                   )}
                 </button>
-              </motion.div>
+              </div>
             </div>
           </form>
         </motion.div>

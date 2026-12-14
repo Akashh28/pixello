@@ -50,13 +50,16 @@ export function AuthProvider({ children }) {
     fetchUser();
   }, [fetchUser]);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, remember) => {
     const response = await api.post('/auth/login', { email, password });
     const userData = response.data.data.user;
     const tokens = { access: response.data.token, refresh: response.data.token_refresh };
 
     localStorage.setItem('pixello-token', tokens.access);
-    localStorage.setItem('pixello-refresh', tokens.refresh);
+
+    if (remember) {
+        localStorage.setItem('pixello-refresh', tokens.refresh);
+      }
 
     setUser(userData);
     return userData;

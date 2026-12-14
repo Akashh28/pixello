@@ -4,19 +4,19 @@ import { motion } from 'framer-motion';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-
+import {  useAuth } from '../context/AuthContext';
 export default function Login() {
   const navigate = useNavigate();
   const { notify } = useToast();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+    email: 'admin@pixello.com',
+    password: 'admin123',
     remember: false,
   });
   const [errors, setErrors] = useState({});
-
+  const {login} = useAuth();
   const validate = () => {
     const newErrors = {};
     if (!formData.email) newErrors.email = 'Email is required';
@@ -26,33 +26,25 @@ export default function Login() {
     return Object.keys(newErrors).length === 0;
   };
 
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
     setLoading(true);
     try {
-      const response = await api.post('/auth/login', {
-        email: formData.email,
-        password: formData.password,
-      });
 
-      const user = response.data.data.user;
-      const tokens = { access: response.data.token, refresh: response.data.token_refresh };
-      localStorage.setItem('pixello-token', tokens.access);
-      if (formData.remember) {
-        localStorage.setItem('pixello-refresh', tokens.refresh);
-      }
+      const user = await login(formData.email, formData.password, formData.remember);
 
       notify('Welcome back!', 'success');
-
       // Redirect based on user role
-      if (user.role === 'admin') {
-        navigate('/admin/users');
+      if (user.role == 'admin') {
+        navigate("/admin/users");
       } else {
         navigate('/dashboard');
       }
     } catch (error) {
+      console.log("error", error);
       const message = error.response?.data?.message || 'Login failed. Please try again.';
       notify(message, 'error');
       if (error.response?.data?.errors) {
@@ -155,7 +147,7 @@ export default function Login() {
             </div>
 
             <button
-              type="submit"
+              // type="submit"
               disabled={loading}
               className="btn-primary w-full py-3 disabled:opacity-50"
             >

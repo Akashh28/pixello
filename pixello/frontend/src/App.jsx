@@ -1,3 +1,4 @@
+
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -17,7 +18,6 @@ import About from './pages/About';
 import Profile from './pages/Profile';
 import Favorites from './pages/Favorites';
 import Services from './pages/dashboard/Services';
-import ProfileEdit from './pages/dashboard/ProfileEdit';
 import Projects from './pages/dashboard/Projects';
 import ProjectForm from './pages/dashboard/ProjectForm';
 import Team from './pages/dashboard/Team';
@@ -39,9 +39,19 @@ function ProtectedRoute({ children, allowedRoles = [] }) {
       <main className="pt-28 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent animate-spin">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
               <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-              <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
+              <path
+                d="M12 2a10 10 0 0 1 10 10"
+                strokeLinecap="round"
+              />
             </svg>
           </div>
           <p className="text-muted">Loading...</p>
@@ -49,9 +59,14 @@ function ProtectedRoute({ children, allowedRoles = [] }) {
       </main>
     );
   }
-
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: window.location.pathname }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: window.location.pathname }}
+      />
+    );
   }
 
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
@@ -61,7 +76,7 @@ function ProtectedRoute({ children, allowedRoles = [] }) {
   return children;
 }
 
-// Public route wrapper (redirects authenticated users)
+// Public route wrapper
 function PublicRoute({ children }) {
   const { user, loading, initializing } = useAuth();
 
@@ -70,9 +85,19 @@ function PublicRoute({ children }) {
       <main className="pt-28 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent animate-spin">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
               <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-              <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
+              <path
+                d="M12 2a10 10 0 0 1 10 10"
+                strokeLinecap="round"
+              />
             </svg>
           </div>
           <p className="text-muted">Loading...</p>
@@ -89,8 +114,6 @@ function PublicRoute({ children }) {
 }
 
 function AppRoutes() {
-  const { user } = useAuth();
-
   return (
     <Routes>
       <Route element={<MainLayout />}>
@@ -105,6 +128,7 @@ function AppRoutes() {
             </PublicRoute>
           }
         />
+
         <Route
           path="register"
           element={
@@ -114,7 +138,7 @@ function AppRoutes() {
           }
         />
 
-        {/* Protected routes - require authentication */}
+        {/* Protected routes */}
         <Route
           path="explore"
           element={
@@ -123,6 +147,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="categories"
           element={
@@ -131,6 +156,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="bookings"
           element={
@@ -139,6 +165,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="messages"
           element={
@@ -147,6 +174,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard"
           element={
@@ -155,6 +183,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="services/:id"
           element={
@@ -163,6 +192,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="professionals/:id"
           element={
@@ -172,7 +202,7 @@ function AppRoutes() {
           }
         />
 
-        {/* Dashboard sub-routes - Professional/Business/Admin only */}
+        {/* Dashboard sub-routes */}
         <Route
           path="dashboard/services"
           element={
@@ -181,14 +211,17 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        {/* Updated profile route */}
         <Route
           path="dashboard/profile"
           element={
             <ProtectedRoute>
-              <ProfileEdit />
+              <Profile />
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/projects"
           element={
@@ -197,6 +230,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/projects/new"
           element={
@@ -205,6 +239,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/projects/:id/edit"
           element={
@@ -213,6 +248,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/projects/:id"
           element={
@@ -221,6 +257,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/team"
           element={
@@ -229,6 +266,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/billing"
           element={
@@ -237,6 +275,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/services/new"
           element={
@@ -245,6 +284,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="dashboard/availability"
           element={
@@ -254,7 +294,7 @@ function AppRoutes() {
           }
         />
 
-        {/* Profile routes */}
+        {/* Profile and favorites */}
         <Route
           path="profile"
           element={
@@ -263,6 +303,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="favorites"
           element={
@@ -272,21 +313,12 @@ function AppRoutes() {
           }
         />
 
-        {/* Public routes */}
-        <Route
-          path="about"
-          element={<About />}
-        />
-        <Route
-          path="terms"
-          element={<ComingSoon />}
-        />
-        <Route
-          path="privacy"
-          element={<ComingSoon />}
-        />
+        {/* Public information pages */}
+        <Route path="about" element={<About />} />
+        <Route path="terms" element={<ComingSoon />} />
+        <Route path="privacy" element={<ComingSoon />} />
 
-        {/* Admin routes - Admin only */}
+        {/* Admin routes */}
         <Route
           path="admin/users"
           element={
@@ -295,6 +327,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="admin/verifications"
           element={
@@ -303,6 +336,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="admin/reports"
           element={
@@ -311,6 +345,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="admin/analytics"
           element={
@@ -320,6 +355,7 @@ function AppRoutes() {
           }
         />
 
+        {/* Fallback route */}
         <Route path="*" element={<ComingSoon />} />
       </Route>
     </Routes>

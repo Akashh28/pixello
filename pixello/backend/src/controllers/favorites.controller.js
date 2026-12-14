@@ -1,24 +1,36 @@
+
 import { Favourite } from '../models/index.js';
 
 export const addToFavorites = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { professionalId } = req.params;
+    const professionalId = Number(req.params.professionalId);
 
-    const exists = await Favourite.exists(userId, parseInt(professionalId));
-    if (exists) {
-      return res.status(409).json({
+    if (!Number.isInteger(professionalId) || professionalId <= 0) {
+      return res.status(400).json({
         success: false,
-        message: 'Professional is already in your favorites',
+        message: 'Invalid professional ID'
       });
     }
 
-    const favouriteId = await Favourite.create(userId, parseInt(professionalId));
+    const exists = await Favourite.exists(userId, professionalId);
 
-    res.status(201).json({
+    if (exists) {
+      return res.status(409).json({
+        success: false,
+        message: 'Professional is already in your favorites'
+      });
+    }
+
+    const favouriteId = await Favourite.create(userId, professionalId);
+
+    return res.status(201).json({
       success: true,
       message: 'Added to favorites',
-      data: { id: favouriteId, professional_id: professionalId },
+      data: {
+        favorite_id: favouriteId,
+        professional_id: professionalId
+      }
     });
   } catch (error) {
     next(error);
@@ -28,22 +40,39 @@ export const addToFavorites = async (req, res, next) => {
 export const getFavorites = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { professionalId } = req.query;
+
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit, 10) || 50, 1),
+      100
+    );
+
+    const offset = Math.max(
+      parseInt(req.query.offset, 10) || 0,
+      0
+    );
 
     const favourites = await Favourite.findByUser(
       userId,
-      parseInt(req.query.limit) || 50,
-      parseInt(req.query.offset) || 0
+      limit,
+      offset
     );
+
+    const professionalId = req.query.professionalId;
+
     const filtered = professionalId
-      ? favourites.filter((f) => String(f.professional_id) === String(professionalId))
+      ? favourites.filter(
+          item => String(item.professional_id) === String(professionalId)
+        )
       : favourites;
 
-    res.json({
+    return res.status(200).json({
       success: true,
-      data: { favorites: filtered },
+      data: {
+        favorites: filtered
+      }
     });
   } catch (error) {
+    console.error('Get favorites error:', error);
     next(error);
   }
 };
@@ -51,27 +80,37 @@ export const getFavorites = async (req, res, next) => {
 export const getFavoriteById = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { id } = req.params;
+    const id = Number(req.params.id);
 
-    const favourite = await Favourite.findById(parseInt(id));
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid favorite ID'
+      });
+    }
+
+    const favourite = await Favourite.findById(id);
 
     if (!favourite) {
       return res.status(404).json({
         success: false,
-        message: 'Favorite not found',
+        message: 'Favorite not found'
       });
     }
 
-    if (Number(favourite.user_id) !== Number(userId) && req.user.role !== 'admin') {
+    if (
+      Number(favourite.user_id) !== Number(userId) &&
+      req.user.role !== 'admin'
+    ) {
       return res.status(403).json({
         success: false,
-        message: 'Unauthorized',
+        message: 'Unauthorized'
       });
     }
 
-    res.json({
+    return res.status(200).json({
       success: true,
-      data: favourite,
+      data: favourite
     });
   } catch (error) {
     next(error);
@@ -81,38 +120,49 @@ export const getFavoriteById = async (req, res, next) => {
 export const removeFromFavorites = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { id } = req.params;
+    const id = Number(req.params.id);
 
-    const favourite = await Favourite.findById(parseInt(id));
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid favorite ID'
+      });
+    }
+
+    const favourite = await Favourite.findById(id);
 
     if (!favourite) {
       return res.status(404).json({
         success: false,
-        message: 'Favorite not found',
+        message: 'Favorite not found'
       });
     }
 
-    if (favourite.user_id !== userId && req.user.role !== 'admin') {
+    if (
+      Number(favourite.user_id) !== Number(userId) &&
+      req.user.role !== 'admin'
+    ) {
       return res.status(403).json({
         success: false,
-        message: 'Unauthorized',
+        message: 'Unauthorized'
       });
     }
 
-    const deleted = await Favourite.delete(parseInt(id));
+    const deleted = await Favourite.delete(id);
 
-    if (deleted) {
-      res.json({
-        success: true,
-        message: 'Removed from favorites',
-      });
-    } else {
-      res.status(500).json({
+    if (!deleted) {
+      return res.status(500).json({
         success: false,
-        message: 'Failed to remove from favorites',
+        message: 'Failed to remove favorite'
       });
     }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Removed from favorites'
+    });
   } catch (error) {
+    console.error('Remove favorite error:', error);
     next(error);
   }
 };
@@ -120,13 +170,25 @@ export const removeFromFavorites = async (req, res, next) => {
 export const checkFavoriteStatus = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { professionalId } = req.params;
+    const professionalId = Number(req.params.professionalId);
 
-    const isFavourite = await Favourite.exists(userId, parseInt(professionalId));
+    if (!Number.isInteger(professionalId) || professionalId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid professional ID'
+      });
+    }
 
-    res.json({
+    const isFavourite = await Favourite.exists(
+      userId,
+      professionalId
+    );
+
+    return res.status(200).json({
       success: true,
-      data: { is_favorited: isFavourite },
+      data: {
+        is_favorited: Boolean(isFavourite)
+      }
     });
   } catch (error) {
     next(error);
